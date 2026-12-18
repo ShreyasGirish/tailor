@@ -1,0 +1,84 @@
+@import "tailwindcss";
+
+:root {
+  /* Core palette (docs/Design.md & rules.md) */
+  --color-paper: #FAFAFA;
+  --color-surface: #FFFFFF;
+  --color-surface-subtle: #F3F4F6;
+  --color-border: #E5E7EB;
+  --color-border-strong: #D1D5DB;
+  --color-ink: #111827;
+  --color-ink-secondary: #374151;
+  --color-muted: #6B7280;
+
+  /* Single brand accent: Deep Slate Blue */
+  --color-accent: #1E3A5F;
+  --color-accent-hover: #162C49;
+  --color-accent-soft: rgba(30, 58, 95, 0.06);
+
+  /* Semantic state tokens (functional only, zero glow) */
+  --color-ok: #166534;
+  --color-ok-surface: #F0FDF4;
+  --color-ok-border: #BBF7D0;
+  --color-error: #991B1B;
+  --color-error-surface: #FEF2F2;
+  --color-error-border: #FECACA;
+
+  /* Radii */
+  --radius-sm: 6px;
+  --radius-md: 8px;
+}
+
+@theme inline {
+  --color-paper: var(--color-paper);
+  --color-surface: var(--color-surface);
+  --color-surface-subtle: var(--color-surface-subtle);
+  --color-border: var(--color-border);
+  --color-border-strong: var(--color-border-strong);
+  --color-ink: var(--color-ink);
+  --color-ink-secondary: var(--color-ink-secondary);
+  --color-muted: var(--color-muted);
+  --color-accent: var(--color-accent);
+  --color-accent-hover: var(--color-accent-hover);
+
+  --font-heading: var(--font-plus-jakarta-sans), "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-sans: var(--font-inter), "Inter", system-ui, -apple-system, sans-serif;
+  --font-mono: var(--font-geist-mono), "Geist Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+html,
+body {
+  background-color: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+h1,
+h2,
+h3,
+.font-heading {
+  font-family: var(--font-heading);
+}
+
+.font-mono-data {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
