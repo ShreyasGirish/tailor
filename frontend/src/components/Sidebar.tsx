@@ -4,14 +4,16 @@ import {
   Briefcase,
   ChatCenteredText,
   FileText,
+  SignOut,
   User,
   X,
 } from "@phosphor-icons/react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import type { ComponentType } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { type ComponentType, useEffect, useState } from "react";
 
 import { type NavIconKey, PRIMARY_NAV_ITEMS } from "@/lib/navigation";
+import { createClient } from "@/lib/supabase/client";
 
 const ICONS: Record<
   NavIconKey,
@@ -30,6 +32,36 @@ interface SidebarProps {
 
 function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   const pathname = usePathname();
+  const router = useRouter();
+  const [userEmail, setUserEmail] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    try {
+      const supabase = createClient();
+      void supabase.auth.getUser().then(({ data }) => {
+        if (active && data.user?.email) {
+          setUserEmail(data.user.email);
+        }
+      });
+    } catch {
+      // Ignore if env vars missing in static shell preview
+    }
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  async function handleSignOut() {
+    try {
+      const supabase = createClient();
+      await supabase.auth.signOut();
+    } finally {
+      onNavigate?.();
+      router.push("/login");
+      router.refresh();
+    }
+  }
 
   return (
     <div className="flex h-full flex-col bg-[var(--color-surface)]">
@@ -92,10 +124,26 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
         </ul>
       </nav>
 
-      <div className="border-t border-[var(--color-border)] px-5 py-4">
-        <p className="text-[12px] leading-[18px] text-[var(--color-muted)]">
-          Master Profile is the single verified source for every draft.
-        </p>
+      <div className="border-t border-[var(--color-border)] px-4 py-4 space-y-3">
+        {userEmail ? (
+          <div className="space-y-2">
+            <p className="truncate px-1 font-mono-data text-[12px] text-[var(--color-ink-secondary)]" title={userEmail}>
+              {userEmail}
+            </p>
+            <button
+              type="button"
+              onClick={() => void handleSignOut()}
+              className="flex w-full cursor-pointer items-center gap-2 rounded-[6px] px-2 py-1.5 text-[12px] font-medium text-[var(--color-muted)] hover:bg-[var(--color-surface-subtle)] hover:text-[var(--color-ink)]"
+            >
+              <SignOut size={14} weight="regular" aria-hidden="true" />
+              Sign out
+            </button>
+          </div>
+        ) : (
+          <p className="px-1 text-[12px] leading-[18px] text-[var(--color-muted)]">
+            Master Profile is the single verified source for every draft.
+          </p>
+        )}
       </div>
     </div>
   );
@@ -104,12 +152,10 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
 export function Sidebar({ mobileOpen, onCloseMobile }: SidebarProps) {
   return (
     <>
-      {/* Desktop fixed sidebar */}
       <aside className="hidden w-[240px] shrink-0 border-r border-[var(--color-border)] md:sticky md:top-0 md:block md:h-dvh">
         <SidebarContent />
       </aside>
 
-      {/* Mobile drawer */}
       {mobileOpen ? (
         <div className="fixed inset-0 z-40 flex md:hidden" role="dialog" aria-modal="true">
           <div

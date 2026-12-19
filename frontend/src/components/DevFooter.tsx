@@ -68,8 +68,13 @@ export function DevFooter() {
                 provider={state.data.health.ai_provider}
               </span>
               <span className="font-mono-data text-[var(--color-muted)]">
-                ai={state.data.health.ai_configured ? "configured" : "key-unset"}
+                ai={state.data.health.ai_configured ? "ready" : "key-unset"}
               </span>
+              {typeof state.data.health.supabase_configured === "boolean" ? (
+                <span className="font-mono-data text-[var(--color-muted)]">
+                  db={state.data.health.supabase_configured ? "configured" : "unset"}
+                </span>
+              ) : null}
               <span className="font-mono-data text-[var(--color-muted)]">
                 {state.data.latencyMs}ms
               </span>

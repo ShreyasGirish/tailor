@@ -15,4 +15,8 @@ class HealthResponse(BaseModel):
     ai_configured: bool = Field(
         description="Whether required credentials for the active AI provider are set."
     )
+    supabase_configured: bool = Field(
+        default=False,
+        description="Whether Supabase URL and anon key are configured.",
+    )
     timestamp: datetime = Field(description="UTC timestamp of the health check.")

@@ -1,3 +1,4 @@
+import asyncio
 from typing import Any, TypeVar
 
 from pydantic import BaseModel
@@ -73,7 +74,7 @@ class GeminiProvider(AIProvider):
         if system_instruction:
             request_kwargs["system_instruction"] = system_instruction
 
-        interaction = client.interactions.create(**request_kwargs)
+        interaction = await asyncio.to_thread(client.interactions.create, **request_kwargs)
         output_text = getattr(interaction, "output_text", None)
         if not output_text:
             raise AIProviderError("Gemini returned an empty response for structured output.")
