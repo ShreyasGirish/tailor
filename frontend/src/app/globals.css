@@ -1,32 +1,40 @@
 @import "tailwindcss";
 
 :root {
-  /* Core palette (docs/Design.md & rules.md) */
-  --color-paper: #FAFAFA;
-  --color-surface: #FFFFFF;
-  --color-surface-subtle: #F3F4F6;
-  --color-border: #E5E7EB;
-  --color-border-strong: #D1D5DB;
-  --color-ink: #111827;
-  --color-ink-secondary: #374151;
-  --color-muted: #6B7280;
+  /* Warm Print Dossier palette (docs/Design.md & rules.md) */
+  --color-paper: #F4EFE6;            /* Warm archival paper canvas */
+  --color-surface: #FFFDF8;          /* Crisp ivory cardstock */
+  --color-surface-subtle: #EAE3D5;   /* Warm sand secondary/recessed surface */
+  --color-border: #D6CEC0;           /* 1px subtle internal dividers */
+  --color-border-strong: #1C1917;    /* 1.5px ink charcoal primary border */
+  --color-ink: #1C1917;              /* Deep ink primary text */
+  --color-ink-secondary: #3F3B36;    /* Supporting body text */
+  --color-muted: #57534E;            /* Warm slate muted text */
 
-  /* Single brand accent: Deep Slate Blue */
-  --color-accent: #1E3A5F;
-  --color-accent-hover: #162C49;
-  --color-accent-soft: rgba(30, 58, 95, 0.06);
+  /* Primary accent: Vintage Vermilion / Terracotta */
+  --color-accent: #C2410C;
+  --color-accent-hover: #9A3412;
+  --color-accent-soft: #F9EBE4;
 
-  /* Semantic state tokens (functional only, zero glow) */
+  /* Secondary accents: Classic Forest (verified) & Cobalt (ATS/diff) */
   --color-ok: #166534;
-  --color-ok-surface: #F0FDF4;
-  --color-ok-border: #BBF7D0;
+  --color-ok-surface: #ECFDF5;
+  --color-ok-border: #166534;
+
+  --color-info: #1D4ED8;
+  --color-info-surface: #EFF6FF;
+  --color-info-border: #1D4ED8;
+
   --color-error: #991B1B;
   --color-error-surface: #FEF2F2;
-  --color-error-border: #FECACA;
+  --color-error-border: #991B1B;
 
-  /* Radii */
-  --radius-sm: 6px;
-  --radius-md: 8px;
+  /* Tactile offset depth & tight corners */
+  --shadow-offset: 3px 3px 0px #1C1917;
+  --shadow-offset-hover: 4px 4px 0px #1C1917;
+  --shadow-offset-active: 1px 1px 0px #1C1917;
+  --radius-sm: 4px;
+  --radius-md: 6px;
 }
 
 @theme inline {
@@ -40,10 +48,12 @@
   --color-muted: var(--color-muted);
   --color-accent: var(--color-accent);
   --color-accent-hover: var(--color-accent-hover);
+  --color-ok: var(--color-ok);
+  --color-info: var(--color-info);
 
-  --font-heading: var(--font-plus-jakarta-sans), "Plus Jakarta Sans", system-ui, sans-serif;
-  --font-sans: var(--font-inter), "Inter", system-ui, -apple-system, sans-serif;
-  --font-mono: var(--font-geist-mono), "Geist Mono", ui-monospace, SFMono-Regular, monospace;
+  --font-heading: var(--font-fraunces), "Fraunces", Georgia, serif;
+  --font-sans: var(--font-plus-jakarta-sans), "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: var(--font-ibm-plex-mono), "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
 }
 
 html,
@@ -53,6 +63,13 @@ body {
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+a,
+button,
+[role="tab"],
+[role="button"] {
+  touch-action: manipulation;
 }
 
 h1,
@@ -65,6 +82,137 @@ h3,
 .font-mono-data {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
+}
+
+@layer components {
+  .btn-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.375rem;
+    border: 1.5px solid var(--color-ink);
+    border-radius: var(--radius-sm);
+    background-color: var(--color-accent);
+    color: var(--color-surface);
+    font-weight: 600;
+    box-shadow: var(--shadow-offset);
+    cursor: pointer;
+    transition: transform 120ms ease, background-color 120ms ease, box-shadow 120ms ease;
+  }
+
+  .btn-primary:hover:not(:disabled) {
+    background-color: var(--color-accent-hover);
+    transform: translate(-1px, -1px);
+    box-shadow: var(--shadow-offset-hover);
+  }
+
+  .btn-primary:active:not(:disabled) {
+    transform: translate(2px, 2px);
+    box-shadow: var(--shadow-offset-active);
+  }
+
+  .btn-primary:disabled {
+    opacity: 0.55;
+    box-shadow: none;
+    cursor: not-allowed;
+  }
+
+  .btn-secondary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.375rem;
+    border: 1.5px solid var(--color-ink);
+    border-radius: var(--radius-sm);
+    background-color: var(--color-surface);
+    color: var(--color-ink);
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform 120ms ease, background-color 120ms ease, box-shadow 120ms ease;
+  }
+
+  .btn-secondary:hover:not(:disabled) {
+    background-color: var(--color-surface-subtle);
+    transform: translate(-1px, -1px);
+    box-shadow: 2px 2px 0px var(--color-ink);
+  }
+
+  .btn-secondary:active:not(:disabled) {
+    transform: translate(1px, 1px);
+    box-shadow: 0px 0px 0px var(--color-ink);
+  }
+
+  .btn-secondary:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+
+  .panel-dossier {
+    border: 1.5px solid var(--color-ink);
+    border-radius: var(--radius-md);
+    background-color: var(--color-surface);
+    box-shadow: var(--shadow-offset);
+    transition: transform 120ms ease, box-shadow 120ms ease;
+  }
+
+  .panel-dossier-interactive {
+    border: 1.5px solid var(--color-ink);
+    border-radius: var(--radius-md);
+    background-color: var(--color-surface);
+    box-shadow: var(--shadow-offset);
+    cursor: pointer;
+    transition: transform 120ms ease, background-color 120ms ease, box-shadow 120ms ease;
+  }
+
+  .panel-dossier-interactive:hover {
+    background-color: var(--color-surface-subtle);
+    transform: translate(-1px, -1px);
+    box-shadow: var(--shadow-offset-hover);
+  }
+
+  .panel-dossier-interactive:active {
+    transform: translate(2px, 2px);
+    box-shadow: var(--shadow-offset-active);
+  }
+
+  .sheet-dossier {
+    border: 1.5px solid var(--color-ink);
+    border-radius: var(--radius-md);
+    background-color: var(--color-surface);
+  }
+
+  .input-dossier {
+    border: 1.5px solid var(--color-ink);
+    border-radius: var(--radius-sm);
+    background-color: var(--color-surface);
+    color: var(--color-ink);
+    transition: border-color 120ms ease, background-color 120ms ease;
+  }
+
+  .input-dossier::placeholder {
+    color: var(--color-muted);
+  }
+
+  .input-dossier:focus {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 1px;
+  }
+
+  .expand-panel {
+    display: grid;
+    grid-template-rows: 0fr;
+    opacity: 0;
+    transition: grid-template-rows 260ms ease, opacity 220ms ease;
+  }
+
+  .expand-panel[data-open="true"] {
+    grid-template-rows: 1fr;
+    opacity: 1;
+  }
+
+  .expand-panel-inner {
+    overflow: hidden;
+  }
 }
 
 :focus-visible {

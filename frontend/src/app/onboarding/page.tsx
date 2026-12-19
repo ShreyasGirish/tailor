@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useEffect, useState } from "react";
 
@@ -91,12 +92,15 @@ export default function OnboardingPage() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-[540px]">
-      <div className="mb-8">
-        <p className="font-heading text-[16px] font-bold tracking-[0.04em] text-[var(--color-ink)]">
+    <div className="mx-auto w-full max-w-[560px]">
+      <div className="mb-7">
+        <Link
+          href="/"
+          className="font-heading text-[20px] font-bold tracking-[-0.02em] text-[var(--color-ink)]"
+        >
           TAILOR
-        </p>
-        <h1 className="font-heading mt-6 text-[24px] leading-[32px] font-semibold tracking-[-0.02em] text-[var(--color-ink)]">
+        </Link>
+        <h1 className="font-heading mt-5 text-[28px] leading-[34px] font-semibold tracking-[-0.02em] text-[var(--color-ink)]">
           Set up your profile
         </h1>
         <p className="mt-1.5 text-[14px] leading-[22px] text-[var(--color-muted)]">
@@ -104,7 +108,7 @@ export default function OnboardingPage() {
         </p>
       </div>
 
-      <div className="rounded-[8px] border border-[var(--color-border)] bg-[var(--color-surface)] p-6">
+      <div className="panel-dossier p-6">
         {loading ? (
           <div className="space-y-4" aria-busy="true">
             <Skeleton className="h-4 w-28" />
@@ -118,28 +122,23 @@ export default function OnboardingPage() {
             {error ? <InlineError message={error} /> : null}
 
             <div>
-              <label
-                htmlFor="ob-name"
-                className="mb-1.5 block text-[13px] font-medium text-[var(--color-ink-secondary)]"
-              >
+              <label htmlFor="ob-name" className="mb-1.5 block text-[13px] font-semibold text-[var(--color-ink)]">
                 Full name
               </label>
               <input
                 id="ob-name"
                 type="text"
                 required
+                autoComplete="name"
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
-                className="h-10 w-full rounded-[6px] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 text-[14px] text-[var(--color-ink)] focus:border-[var(--color-accent)] focus:outline-none"
+                className="input-dossier h-10 w-full px-3 text-[14px]"
               />
             </div>
 
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
-                <label
-                  htmlFor="ob-country"
-                  className="mb-1.5 block text-[13px] font-medium text-[var(--color-ink-secondary)]"
-                >
+                <label htmlFor="ob-country" className="mb-1.5 block text-[13px] font-semibold text-[var(--color-ink)]">
                   Country
                 </label>
                 <input
@@ -148,22 +147,19 @@ export default function OnboardingPage() {
                   required
                   value={country}
                   onChange={(e) => setCountry(e.target.value)}
-                  className="h-10 w-full rounded-[6px] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 text-[14px] text-[var(--color-ink)] focus:border-[var(--color-accent)] focus:outline-none"
+                  className="input-dossier h-10 w-full px-3 text-[14px]"
                 />
               </div>
 
               <div>
-                <label
-                  htmlFor="ob-language"
-                  className="mb-1.5 block text-[13px] font-medium text-[var(--color-ink-secondary)]"
-                >
+                <label htmlFor="ob-language" className="mb-1.5 block text-[13px] font-semibold text-[var(--color-ink)]">
                   Language
                 </label>
                 <select
                   id="ob-language"
                   value={language}
                   onChange={(e) => setLanguage(e.target.value)}
-                  className="h-10 w-full rounded-[6px] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 text-[14px] text-[var(--color-ink)] focus:border-[var(--color-accent)] focus:outline-none"
+                  className="input-dossier h-10 w-full px-3 text-[14px]"
                 >
                   <option value="en">English</option>
                   <option value="hi">Hindi</option>
@@ -175,10 +171,10 @@ export default function OnboardingPage() {
             </div>
 
             <fieldset>
-              <legend className="mb-2 block text-[13px] font-medium text-[var(--color-ink-secondary)]">
+              <legend className="mb-2 block text-[13px] font-semibold text-[var(--color-ink)]">
                 Career level
               </legend>
-              <div className="divide-y divide-[var(--color-border)] rounded-[6px] border border-[var(--color-border)]">
+              <div className="divide-y divide-[var(--color-border)] rounded-[4px] border-[1.5px] border-[var(--color-ink)]">
                 {CAREER_LEVELS.map((level) => {
                   const selected = careerLevel === level;
                   return (
@@ -197,7 +193,7 @@ export default function OnboardingPage() {
                         className="mt-1 accent-[var(--color-accent)]"
                       />
                       <span>
-                        <span className="block font-medium text-[var(--color-ink)]">{level}</span>
+                        <span className="block font-semibold text-[var(--color-ink)]">{level}</span>
                         <span className="block text-[var(--color-muted)]">
                           {LEVEL_DESCRIPTIONS[level]}
                         </span>
@@ -208,11 +204,7 @@ export default function OnboardingPage() {
               </div>
             </fieldset>
 
-            <button
-              type="submit"
-              disabled={submitting}
-              className="inline-flex h-10 w-full cursor-pointer items-center justify-center rounded-[6px] bg-[var(--color-accent)] px-4 text-[13px] font-medium text-white hover:bg-[var(--color-accent-hover)] disabled:cursor-not-allowed disabled:opacity-60"
-            >
+            <button type="submit" disabled={submitting} className="btn-primary h-10 w-full px-4 text-[13px]">
               {submitting ? "Saving" : "Continue to Master Profile"}
             </button>
           </form>

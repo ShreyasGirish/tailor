@@ -34,19 +34,17 @@ import type {
 } from "@/lib/types";
 
 const INPUT_CLASS =
-  "h-9 w-full rounded-[6px] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 text-[13px] text-[var(--color-ink)] placeholder:text-[var(--color-muted)] focus:border-[var(--color-accent)] focus:outline-none";
+  "input-dossier h-9 w-full px-3 text-[13px]";
 
 const TEXTAREA_CLASS =
-  "w-full rounded-[6px] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2 text-[13px] leading-[20px] text-[var(--color-ink)] placeholder:text-[var(--color-muted)] focus:border-[var(--color-accent)] focus:outline-none";
+  "input-dossier w-full px-3 py-2 text-[13px] leading-[20px]";
 
 const LABEL_CLASS =
-  "mb-1 block text-[12px] font-medium text-[var(--color-ink-secondary)]";
+  "mb-1 block text-[12px] font-semibold text-[var(--color-ink)]";
 
-const PRIMARY_BTN =
-  "inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-[6px] bg-[var(--color-accent)] px-3.5 text-[13px] font-medium text-white hover:bg-[var(--color-accent-hover)] disabled:cursor-not-allowed disabled:opacity-60";
+const PRIMARY_BTN = "btn-primary h-9 px-3.5 text-[13px]";
 
-const SECONDARY_BTN =
-  "inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-[6px] border border-[var(--color-border-strong)] bg-[var(--color-surface)] px-3 text-[12px] font-medium text-[var(--color-ink-secondary)] hover:bg-[var(--color-surface-subtle)] disabled:cursor-not-allowed disabled:opacity-60";
+const SECONDARY_BTN = "btn-secondary h-8 px-3 text-[12px]";
 
 function linesToArray(raw: string): string[] {
   return raw
@@ -247,7 +245,7 @@ export function ProfileEditor() {
           <Skeleton className="h-7 w-40" />
           <Skeleton className="h-4 w-96 max-w-full" />
         </div>
-        <div className="rounded-[8px] border border-[var(--color-border)] bg-[var(--color-surface)] p-6 space-y-5">
+        <div className="sheet-dossier p-6 space-y-5">
           <Skeleton className="h-5 w-44" />
           <Skeleton className="h-4 w-72" />
           <div className="border-t border-[var(--color-border)] pt-5 space-y-3">
@@ -292,34 +290,36 @@ export function ProfileEditor() {
 
       {error ? <InlineError message={error} /> : null}
       {notice ? (
-        <p className="rounded-[6px] border border-[var(--color-ok-border)] bg-[var(--color-ok-surface)] px-4 py-2.5 text-[13px] text-[var(--color-ok)]">
+        <p className="rounded-[4px] border-[1.5px] border-[var(--color-ok-border)] bg-[var(--color-ok-surface)] px-4 py-2.5 text-[13px] font-medium text-[var(--color-ok)]">
           {notice}
         </p>
       ) : null}
 
       {pendingResumes.length > 0 ? (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-[6px] border border-[var(--color-border-strong)] bg-[var(--color-surface)] px-4 py-3 text-[13px]">
+        <div className="panel-dossier flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-[13px]">
           <div>
-            <p className="font-medium text-[var(--color-ink)]">
+            <p className="font-semibold text-[var(--color-ink)]">
               Parsed resume awaiting verification
             </p>
             <p className="text-[var(--color-muted)]">
               {pendingResumes[0].file_name ?? pendingResumes[0].title} has{" "}
-              <span className="font-mono-data">{pendingResumes[0].uncertain_fields.length}</span>{" "}
+              <span className="font-mono-data font-medium text-[var(--color-info)]">
+                {pendingResumes[0].uncertain_fields.length}
+              </span>{" "}
               flagged fields to review before saving.
             </p>
           </div>
           <Link
             href={`/profile/verify/${pendingResumes[0].id}`}
-            className="inline-flex h-8 items-center rounded-[6px] bg-[var(--color-accent)] px-3 text-[12px] font-medium text-white hover:bg-[var(--color-accent-hover)]"
+            className="btn-primary h-8 px-3 text-[12px]"
           >
             Review draft
           </Link>
         </div>
       ) : null}
 
-      {/* Single document-style white sheet with hairline section dividers */}
-      <div className="rounded-[8px] border border-[var(--color-border)] bg-[var(--color-surface)]">
+      {/* Single document-style ivory dossier sheet with hairline section dividers */}
+      <div className="sheet-dossier">
         {/* 1. Personal Details & Preferences */}
         <section className="px-6 py-6" aria-labelledby="sec-personal">
           <div className="flex items-start justify-between gap-4">

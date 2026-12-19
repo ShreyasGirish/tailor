@@ -9,14 +9,50 @@ const PROTECTED_PREFIXES = [
   "/onboarding",
 ];
 
-const AUTH_ROUTES = ["/login", "/signup"];
+const PUBLIC_AUTH_REDIRECT_ROUTES = ["/", "/login", "/signup"];
+
+function hasSupabaseAuthCookie(request: NextRequest): boolean {
+  return request.cookies
+    .getAll()
+    .some((cookie) => cookie.name.startsWith("sb-") && cookie.name.includes("-auth-token"));
+}
 
 export async function middleware(request: NextRequest) {
+  const { pathname } = request.nextUrl;
+
+  // Never run auth network round-trips on password reset or OAuth callback.
+  if (
+    pathname === "/reset-password" ||
+    pathname.startsWith("/auth/callback")
+  ) {
+    return NextResponse.next();
+  }
+
+  const isProtected = PROTECTED_PREFIXES.some(
+    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)
+  );
+  const isAuthRedirectRoute = PUBLIC_AUTH_REDIRECT_ROUTES.some(
+    (route) => pathname === route
+  );
+
+  // Skip Supabase calls entirely for non-protected pages (including `/`, `/login`, `/signup`)
+  // when there is no session cookie present.
+  if (!isProtected && (!isAuthRedirectRoute || !hasSupabaseAuthCookie(request))) {
+    return NextResponse.next();
+  }
+
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-
   if (!url || !anonKey) {
     return NextResponse.next();
+  }
+
+  // Fast-path unauthenticated protected requests without a wasted Supabase network call.
+  if (isProtected && !hasSupabaseAuthCookie(request)) {
+    const loginUrl = request.nextUrl.clone();
+    loginUrl.pathname = "/login";
+    loginUrl.searchParams.set("next", pathname);
+    return NextResponse.redirect(loginUrl);
   }
 
   let response = NextResponse.next({ request });
@@ -42,12 +78,6 @@ export async function middleware(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  const { pathname } = request.nextUrl;
-  const isProtected = PROTECTED_PREFIXES.some(
-    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)
-  );
-  const isAuthRoute = AUTH_ROUTES.some((route) => pathname === route);
-
   if (!user && isProtected) {
     const loginUrl = request.nextUrl.clone();
     loginUrl.pathname = "/login";
@@ -55,7 +85,7 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(loginUrl);
   }
 
-  if (user && isAuthRoute) {
+  if (user && isAuthRedirectRoute) {
     const nextUrl = request.nextUrl.clone();
     nextUrl.pathname = "/profile";
     nextUrl.search = "";
@@ -67,6 +97,6 @@ export async function middleware(request: NextRequest) {
 
 export const config = {
   matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
+    "/((?!_next|api|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|css|js|map|woff2?)$).*)",
   ],
 };

@@ -8,30 +8,22 @@ export default function ApplicationsPage() {
         title="Applications"
         description="Track every submitted role, linked resume version, interview round, note, and follow-up date."
         action={
-          <button
-            type="button"
-            disabled
-            title="Available in Phase 2"
-            className="inline-flex h-9 items-center rounded-[6px] bg-[var(--color-accent)] px-4 text-[13px] font-medium text-white opacity-55 cursor-not-allowed"
-          >
+          <button type="button" disabled title="Coming in Phase 4" className="btn-primary h-9 px-4 text-[13px]">
             Add application
           </button>
         }
       />
 
-      <section
-        aria-label="Application records"
-        className="rounded-[8px] border border-[var(--color-border)] bg-[var(--color-surface)]"
-      >
-        <div className="overflow-x-auto border-b border-[var(--color-border)]">
+      <section aria-label="Application records" className="sheet-dossier overflow-hidden">
+        <div className="overflow-x-auto">
           <table className="w-full text-left text-[13px] leading-[20px]">
             <thead>
-              <tr className="border-b border-[var(--color-border)] text-[12px] font-medium text-[var(--color-muted)]">
-                <th scope="col" className="px-6 py-3 font-medium">Company</th>
-                <th scope="col" className="px-4 py-3 font-medium">Role</th>
-                <th scope="col" className="px-4 py-3 font-medium">Status</th>
-                <th scope="col" className="px-4 py-3 font-medium">Resume version</th>
-                <th scope="col" className="px-6 py-3 text-right font-medium">Follow-up</th>
+              <tr className="border-b-[1.5px] border-[var(--color-ink)] bg-[var(--color-surface-subtle)] font-mono-data text-[11px] font-medium text-[var(--color-ink)]">
+                <th scope="col" className="px-6 py-3">Company</th>
+                <th scope="col" className="px-4 py-3">Role</th>
+                <th scope="col" className="px-4 py-3">Status</th>
+                <th scope="col" className="px-4 py-3">Resume version</th>
+                <th scope="col" className="px-6 py-3 text-right">Follow-up</th>
               </tr>
             </thead>
             <tbody>

@@ -6,22 +6,27 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { type FormEvent, Suspense, useState } from "react";
 
 import { InlineError } from "@/components/ui/InlineError";
-import { createClient } from "@/lib/supabase/client";
+import { createClient, isGoogleProviderEnabled } from "@/lib/supabase/client";
+import { formatAuthError } from "@/lib/supabase/errors";
 
 function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const nextPath = searchParams.get("next") || "/profile";
   const callbackError = searchParams.get("error");
+  const callbackMessage = searchParams.get("message");
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState<string | null>(
-    callbackError === "auth_callback_failed"
-      ? "Sign-in callback could not be verified. Try signing in again."
-      : null
-  );
+  const [oauthPending, setOauthPending] = useState(false);
+  const [error, setError] = useState<string | null>(() => {
+    if (!callbackError) return null;
+    if (callbackMessage) return formatAuthError(callbackMessage, "Sign-in callback failed.");
+    return "Sign-in callback could not be verified. Try signing in again.";
+  });
+
+  const busy = submitting || oauthPending;
 
   async function handleEmailSignIn(event: FormEvent) {
     event.preventDefault();
@@ -34,13 +39,13 @@ function LoginForm() {
         password,
       });
       if (signInError) {
-        setError(signInError.message);
+        setError(formatAuthError(signInError, "Could not sign in."));
         return;
       }
-      router.push(nextPath.startsWith("/") ? nextPath : "/profile");
+      router.push(nextPath.startsWith("/") && !nextPath.startsWith("//") ? nextPath : "/profile");
       router.refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not sign in.");
+      setError(formatAuthError(err, "Could not sign in."));
     } finally {
       setSubmitting(false);
     }
@@ -48,36 +53,50 @@ function LoginForm() {
 
   async function handleGoogleSignIn() {
     setError(null);
-    setSubmitting(true);
+    setOauthPending(true);
     try {
+      const googleEnabled = await isGoogleProviderEnabled();
+      if (googleEnabled === false) {
+        setError(
+          "Google sign-in is not enabled in Supabase yet. Enable Google under Authentication → Providers, or sign in with email and password."
+        );
+        return;
+      }
+
       const supabase = createClient();
-      const redirectTo = `${window.location.origin}/auth/callback?next=${encodeURIComponent(
-        nextPath.startsWith("/") ? nextPath : "/profile"
-      )}`;
-      const { error: oauthError } = await supabase.auth.signInWithOAuth({
+      const { data, error: oauthError } = await supabase.auth.signInWithOAuth({
         provider: "google",
-        options: { redirectTo },
+        options: {
+          redirectTo: `${window.location.origin}/auth/callback`,
+          skipBrowserRedirect: true,
+        },
       });
       if (oauthError) {
-        setError(oauthError.message);
-        setSubmitting(false);
+        setError(formatAuthError(oauthError, "Could not start Google sign-in."));
+        return;
       }
+      if (!data?.url) {
+        setError("Google sign-in did not return a redirect URL.");
+        return;
+      }
+      window.location.assign(data.url);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not start Google sign-in.");
-      setSubmitting(false);
+      setError(formatAuthError(err, "Could not start Google sign-in."));
+    } finally {
+      setOauthPending(false);
     }
   }
 
   return (
-    <div className="mx-auto w-full max-w-[420px]">
-      <div className="mb-8">
+    <div className="mx-auto w-full max-w-[430px]">
+      <div className="mb-7">
         <Link
-          href="/login"
-          className="font-heading text-[16px] font-bold tracking-[0.04em] text-[var(--color-ink)]"
+          href="/"
+          className="font-heading text-[20px] font-bold tracking-[-0.02em] text-[var(--color-ink)]"
         >
           TAILOR
         </Link>
-        <h1 className="font-heading mt-6 text-[24px] leading-[32px] font-semibold tracking-[-0.02em] text-[var(--color-ink)]">
+        <h1 className="font-heading mt-5 text-[28px] leading-[34px] font-semibold tracking-[-0.02em] text-[var(--color-ink)]">
           Sign in to your workspace
         </h1>
         <p className="mt-1.5 text-[14px] leading-[22px] text-[var(--color-muted)]">
@@ -85,7 +104,7 @@ function LoginForm() {
         </p>
       </div>
 
-      <div className="rounded-[8px] border border-[var(--color-border)] bg-[var(--color-surface)] p-6">
+      <div className="panel-dossier p-6">
         {error ? (
           <div className="mb-5">
             <InlineError message={error} />
@@ -95,14 +114,14 @@ function LoginForm() {
         <button
           type="button"
           onClick={() => void handleGoogleSignIn()}
-          disabled={submitting}
-          className="inline-flex h-10 w-full cursor-pointer items-center justify-center gap-2 rounded-[6px] border border-[var(--color-border-strong)] bg-[var(--color-surface)] px-4 text-[13px] font-medium text-[var(--color-ink)] hover:bg-[var(--color-surface-subtle)] disabled:cursor-not-allowed disabled:opacity-60"
+          disabled={busy}
+          className="btn-secondary h-10 w-full px-4 text-[13px]"
         >
           <GoogleLogo size={16} weight="bold" aria-hidden="true" />
-          Continue with Google
+          {oauthPending ? "Checking Google sign-in" : "Continue with Google"}
         </button>
 
-        <div className="my-5 flex items-center gap-3 text-[12px] text-[var(--color-muted)]">
+        <div className="my-5 flex items-center gap-3 font-mono-data text-[11px] text-[var(--color-muted)]">
           <div className="h-px flex-1 bg-[var(--color-border)]" />
           <span>or</span>
           <div className="h-px flex-1 bg-[var(--color-border)]" />
@@ -112,19 +131,20 @@ function LoginForm() {
           <div>
             <label
               htmlFor="login-email"
-              className="mb-1.5 block text-[13px] font-medium text-[var(--color-ink-secondary)]"
+              className="mb-1.5 block text-[13px] font-semibold text-[var(--color-ink)]"
             >
               Email
             </label>
             <input
               id="login-email"
+              name="email"
               type="email"
               required
               autoComplete="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="you@example.com"
-              className="h-10 w-full rounded-[6px] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 text-[14px] text-[var(--color-ink)] placeholder:text-[var(--color-muted)] focus:border-[var(--color-accent)] focus:outline-none"
+              className="input-dossier h-10 w-full px-3 text-[14px]"
             />
           </div>
 
@@ -132,33 +152,30 @@ function LoginForm() {
             <div className="mb-1.5 flex items-center justify-between">
               <label
                 htmlFor="login-password"
-                className="text-[13px] font-medium text-[var(--color-ink-secondary)]"
+                className="text-[13px] font-semibold text-[var(--color-ink)]"
               >
                 Password
               </label>
               <Link
                 href="/reset-password"
-                className="text-[12px] text-[var(--color-accent)] hover:underline"
+                className="text-[12px] font-semibold text-[var(--color-accent)] hover:underline"
               >
                 Forgot password
               </Link>
             </div>
             <input
               id="login-password"
+              name="password"
               type="password"
               required
               autoComplete="current-password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="h-10 w-full rounded-[6px] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 text-[14px] text-[var(--color-ink)] focus:border-[var(--color-accent)] focus:outline-none"
+              className="input-dossier h-10 w-full px-3 text-[14px]"
             />
           </div>
 
-          <button
-            type="submit"
-            disabled={submitting}
-            className="inline-flex h-10 w-full cursor-pointer items-center justify-center rounded-[6px] bg-[var(--color-accent)] px-4 text-[13px] font-medium text-white hover:bg-[var(--color-accent-hover)] disabled:cursor-not-allowed disabled:opacity-60"
-          >
+          <button type="submit" disabled={busy} className="btn-primary h-10 w-full px-4 text-[13px]">
             {submitting ? "Signing in" : "Sign in"}
           </button>
         </form>
@@ -166,7 +183,7 @@ function LoginForm() {
 
       <p className="mt-5 text-[13px] text-[var(--color-muted)]">
         No account yet?{" "}
-        <Link href="/signup" className="font-medium text-[var(--color-accent)] hover:underline">
+        <Link href="/signup" className="font-semibold text-[var(--color-accent)] hover:underline">
           Create account
         </Link>
       </p>

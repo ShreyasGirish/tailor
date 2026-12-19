@@ -15,11 +15,10 @@ import type {
   UncertainField,
 } from "@/lib/types";
 
-const INPUT_CLASS =
-  "h-9 w-full rounded-[6px] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 text-[13px] text-[var(--color-ink)] focus:border-[var(--color-accent)] focus:outline-none";
+const INPUT_CLASS = "input-dossier h-9 w-full px-3 text-[13px]";
 
 const LABEL_CLASS =
-  "mb-1 block text-[12px] font-medium text-[var(--color-ink-secondary)]";
+  "mb-1 block text-[12px] font-semibold text-[var(--color-ink)]";
 
 export default function VerifyResumePage() {
   const params = useParams<{ resumeId: string }>();
@@ -114,7 +113,7 @@ export default function VerifyResumePage() {
       <div className="space-y-6" aria-busy="true">
         <Skeleton className="h-8 w-64" />
         <Skeleton className="h-4 w-96 max-w-full" />
-        <div className="rounded-[8px] border border-[var(--color-border)] bg-[var(--color-surface)] p-6 space-y-4">
+        <div className="sheet-dossier p-6 space-y-4">
           <Skeleton className="h-5 w-48" />
           <Skeleton className="h-10 w-full" />
           <Skeleton className="h-10 w-full" />
@@ -143,18 +142,15 @@ export default function VerifyResumePage() {
         title="Verify parsed resume"
         description={`Extracted from ${resume.file_name ?? resume.title}. Nothing is saved to your Master Profile until you approve it below.`}
         action={
-          <div className="flex items-center gap-2">
-            <Link
-              href="/profile"
-              className="inline-flex h-9 items-center rounded-[6px] border border-[var(--color-border-strong)] bg-[var(--color-surface)] px-3.5 text-[13px] font-medium text-[var(--color-ink-secondary)] hover:bg-[var(--color-surface-subtle)]"
-            >
+          <div className="flex items-center gap-2.5">
+            <Link href="/profile" className="btn-secondary h-9 px-3.5 text-[13px]">
               Cancel
             </Link>
             <button
               type="button"
               disabled={saving}
               onClick={() => void handleApprove()}
-              className="inline-flex h-9 cursor-pointer items-center rounded-[6px] bg-[var(--color-accent)] px-4 text-[13px] font-medium text-white hover:bg-[var(--color-accent-hover)] disabled:cursor-not-allowed disabled:opacity-60"
+              className="btn-primary h-9 px-4 text-[13px]"
             >
               {saving ? "Saving" : "Approve and save"}
             </button>
@@ -167,7 +163,7 @@ export default function VerifyResumePage() {
       {uncertainFields.length > 0 ? (
         <section
           aria-label="Uncertain fields flagged for review"
-          className="rounded-[8px] border border-[var(--color-error-border)] bg-[var(--color-error-surface)] px-5 py-4"
+          className="rounded-[6px] border-[1.5px] border-[var(--color-error-border)] bg-[var(--color-error-surface)] px-5 py-4"
         >
           <h2 className="font-heading text-[14px] font-semibold text-[var(--color-error)]">
             {uncertainFields.length} field{uncertainFields.length === 1 ? "" : "s"} flagged for verification
@@ -184,12 +180,12 @@ export default function VerifyResumePage() {
           </ul>
         </section>
       ) : (
-        <p className="rounded-[6px] border border-[var(--color-ok-border)] bg-[var(--color-ok-surface)] px-4 py-2.5 text-[13px] text-[var(--color-ok)]">
+        <p className="rounded-[4px] border-[1.5px] border-[var(--color-ok-border)] bg-[var(--color-ok-surface)] px-4 py-2.5 text-[13px] font-medium text-[var(--color-ok)]">
           No uncertain fields flagged. Review the extracted facts below before approving.
         </p>
       )}
 
-      <div className="rounded-[8px] border border-[var(--color-border)] bg-[var(--color-surface)]">
+      <div className="sheet-dossier">
         {/* Personal details */}
         <section className="px-6 py-5">
           <label className="flex items-center gap-2.5 text-[14px] font-semibold text-[var(--color-ink)]">

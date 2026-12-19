@@ -42,22 +42,22 @@ export function DevFooter() {
   return (
     <footer
       aria-label="Development backend status"
-      className="border-t border-[var(--color-border)] bg-[var(--color-surface)] px-5 py-2.5 md:px-8"
+      className="border-t-[1.5px] border-[var(--color-ink)] bg-[var(--color-surface)] px-5 py-2.5 md:px-8"
     >
       <div className="flex min-h-[24px] flex-wrap items-center justify-between gap-x-6 gap-y-2 text-[12px] leading-[16px]">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
           {state.status === "loading" ? (
             <div className="flex items-center gap-2.5" aria-busy="true">
-              <Skeleton className="h-2 w-2 rounded-[2px]" />
-              <span className="text-[var(--color-muted)]">Checking backend</span>
+              <Skeleton className="h-2 w-2 rounded-[1px]" />
+              <span className="font-mono-data text-[var(--color-muted)]">Checking backend</span>
               <Skeleton className="h-3 w-20" />
             </div>
           ) : state.status === "connected" ? (
             <>
-              <span className="inline-flex items-center gap-2 font-medium text-[var(--color-ok)]">
+              <span className="inline-flex items-center gap-2 font-mono-data font-medium text-[var(--color-ok)]">
                 <span
                   aria-hidden="true"
-                  className="inline-block h-1.5 w-1.5 rounded-[1px] bg-[var(--color-ok)]"
+                  className="inline-block h-2 w-2 rounded-[1px] bg-[var(--color-ok)]"
                 />
                 Backend connected
               </span>
@@ -81,10 +81,10 @@ export function DevFooter() {
             </>
           ) : (
             <div role="alert" className="flex flex-wrap items-center gap-2.5">
-              <span className="inline-flex items-center gap-2 font-medium text-[var(--color-error)]">
+              <span className="inline-flex items-center gap-2 font-mono-data font-medium text-[var(--color-error)]">
                 <span
                   aria-hidden="true"
-                  className="inline-block h-1.5 w-1.5 rounded-[1px] bg-[var(--color-error)]"
+                  className="inline-block h-2 w-2 rounded-[1px] bg-[var(--color-error)]"
                 />
                 Backend unreachable
               </span>
@@ -101,9 +101,9 @@ export function DevFooter() {
             type="button"
             onClick={() => void checkHealth()}
             disabled={state.status === "loading"}
-            className="inline-flex cursor-pointer items-center gap-1.5 rounded-[6px] border border-[var(--color-border)] bg-[var(--color-surface)] px-2.5 py-1 text-[12px] font-medium text-[var(--color-ink-secondary)] hover:bg-[var(--color-surface-subtle)] disabled:cursor-not-allowed disabled:opacity-60"
+            className="btn-secondary px-2.5 py-1 text-[12px]"
           >
-            <ArrowClockwise size={13} weight="regular" aria-hidden="true" />
+            <ArrowClockwise size={13} weight="bold" aria-hidden="true" />
             Recheck
           </button>
         </div>

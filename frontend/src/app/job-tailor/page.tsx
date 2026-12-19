@@ -15,21 +15,13 @@ export default function JobTailorPage() {
         title="Job Tailor"
         description="Analyze a job description against your Master Profile, review missing requirements, and export an ATS-safe resume draft."
         action={
-          <button
-            type="button"
-            disabled
-            title="Available in Phase 2"
-            className="inline-flex h-9 items-center rounded-[6px] bg-[var(--color-accent)] px-4 text-[13px] font-medium text-white opacity-55 cursor-not-allowed"
-          >
+          <button type="button" disabled title="Coming in Phase 3" className="btn-primary h-9 px-4 text-[13px]">
             Analyze job description
           </button>
         }
       />
 
-      <section
-        aria-labelledby="tailor-scope-heading"
-        className="rounded-[8px] border border-[var(--color-border)] bg-[var(--color-surface)]"
-      >
+      <section aria-labelledby="tailor-scope-heading" className="sheet-dossier">
         <div className="px-6 py-2">
           <EmptyState
             title="No job description loaded"
@@ -40,7 +32,7 @@ export default function JobTailorPage() {
         <div className="border-t border-[var(--color-border)] px-6 py-5">
           <h2
             id="tailor-scope-heading"
-            className="font-heading text-[14px] leading-[20px] font-semibold text-[var(--color-ink)]"
+            className="font-heading text-[16px] leading-[22px] font-semibold text-[var(--color-ink)]"
           >
             What each analysis checks
           </h2>
@@ -48,9 +40,9 @@ export default function JobTailorPage() {
             {ANALYSIS_CHECKS.map((item) => (
               <li
                 key={item.label}
-                className="flex flex-col gap-0.5 py-2.5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-6"
+                className="flex flex-col gap-0.5 py-3 sm:flex-row sm:items-baseline sm:justify-between sm:gap-6"
               >
-                <span className="text-[13px] font-medium text-[var(--color-ink-secondary)]">
+                <span className="text-[13px] font-semibold text-[var(--color-ink)]">
                   {item.label}
                 </span>
                 <span className="text-[13px] text-[var(--color-muted)]">{item.detail}</span>

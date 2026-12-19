@@ -1,5 +1,5 @@
-import { redirect } from "next/navigation";
+import { WelcomeCurtainLanding } from "@/components/welcome/WelcomeCurtainLanding";
 
-export default function HomePage() {
-  redirect("/profile");
+export default function WelcomePage() {
+  return <WelcomeCurtainLanding />;
 }

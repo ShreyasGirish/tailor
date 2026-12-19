@@ -14,21 +14,13 @@ export default function InterviewPrepPage() {
         title="Interview Prep"
         description="Practice technical, behavioral, and mock interview rounds grounded in your real experience and the target job description."
         action={
-          <button
-            type="button"
-            disabled
-            title="Available in Phase 2"
-            className="inline-flex h-9 items-center rounded-[6px] bg-[var(--color-accent)] px-4 text-[13px] font-medium text-white opacity-55 cursor-not-allowed"
-          >
+          <button type="button" disabled title="Coming in Phase 4" className="btn-primary h-9 px-4 text-[13px]">
             Start session
           </button>
         }
       />
 
-      <section
-        aria-labelledby="prep-modes-heading"
-        className="rounded-[8px] border border-[var(--color-border)] bg-[var(--color-surface)]"
-      >
+      <section aria-labelledby="prep-modes-heading" className="sheet-dossier">
         <div className="px-6 py-2">
           <EmptyState
             title="No interview sessions yet"
@@ -39,7 +31,7 @@ export default function InterviewPrepPage() {
         <div className="border-t border-[var(--color-border)] px-6 py-5">
           <h2
             id="prep-modes-heading"
-            className="font-heading text-[14px] leading-[20px] font-semibold text-[var(--color-ink)]"
+            className="font-heading text-[16px] leading-[22px] font-semibold text-[var(--color-ink)]"
           >
             Practice modes
           </h2>
@@ -47,9 +39,9 @@ export default function InterviewPrepPage() {
             {PREP_MODES.map((entry) => (
               <div
                 key={entry.mode}
-                className="flex flex-col gap-0.5 py-2.5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-6"
+                className="flex flex-col gap-0.5 py-3 sm:flex-row sm:items-baseline sm:justify-between sm:gap-6"
               >
-                <dt className="text-[13px] font-medium text-[var(--color-ink-secondary)]">
+                <dt className="text-[13px] font-semibold text-[var(--color-ink)]">
                   {entry.mode}
                 </dt>
                 <dd className="text-[13px] text-[var(--color-muted)]">{entry.detail}</dd>

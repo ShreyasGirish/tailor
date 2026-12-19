@@ -45,7 +45,7 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
         }
       });
     } catch {
-      // Ignore if env vars missing in static shell preview
+      // Ignore if env vars missing in static preview
     }
     return () => {
       active = false;
@@ -65,11 +65,11 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
 
   return (
     <div className="flex h-full flex-col bg-[var(--color-surface)]">
-      <div className="flex h-14 items-center justify-between border-b border-[var(--color-border)] px-5">
+      <div className="flex h-14 items-center justify-between border-b-[1.5px] border-[var(--color-ink)] px-5">
         <Link
           href="/profile"
           onClick={onNavigate}
-          className="font-heading text-[16px] font-bold tracking-[0.04em] text-[var(--color-ink)]"
+          className="font-heading text-[18px] font-bold tracking-[-0.02em] text-[var(--color-ink)]"
         >
           TAILOR
         </Link>
@@ -78,9 +78,9 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
             type="button"
             onClick={onNavigate}
             aria-label="Close navigation menu"
-            className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-[6px] text-[var(--color-muted)] hover:bg-[var(--color-surface-subtle)] hover:text-[var(--color-ink)] md:hidden"
+            className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-[4px] border-[1.5px] border-[var(--color-ink)] text-[var(--color-ink)] hover:bg-[var(--color-surface-subtle)] md:hidden"
           >
-            <X size={16} weight="regular" aria-hidden="true" />
+            <X size={15} weight="bold" aria-hidden="true" />
           </button>
         ) : null}
       </div>
@@ -99,16 +99,16 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
                   href={item.href}
                   onClick={onNavigate}
                   aria-current={isActive ? "page" : undefined}
-                  className={`relative flex items-center gap-2.5 rounded-[6px] px-3 py-2 text-[13px] leading-[20px] transition-colors ${
+                  className={`relative flex items-center gap-2.5 rounded-[4px] px-3 py-2 text-[13px] leading-[20px] transition-colors ${
                     isActive
-                      ? "bg-[var(--color-accent-soft)] font-medium text-[var(--color-ink)]"
-                      : "font-normal text-[var(--color-muted)] hover:bg-[var(--color-surface-subtle)] hover:text-[var(--color-ink)]"
+                      ? "bg-[var(--color-accent-soft)] font-semibold text-[var(--color-ink)]"
+                      : "font-medium text-[var(--color-muted)] hover:bg-[var(--color-surface-subtle)] hover:text-[var(--color-ink)]"
                   }`}
                 >
                   {isActive ? (
                     <span
                       aria-hidden="true"
-                      className="absolute left-0 top-1.5 bottom-1.5 w-[2px] rounded-full bg-[var(--color-accent)]"
+                      className="absolute left-0 top-1 bottom-1 w-[3px] rounded-r-[2px] bg-[var(--color-accent)]"
                     />
                   ) : null}
                   <Icon
@@ -124,16 +124,19 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
         </ul>
       </nav>
 
-      <div className="border-t border-[var(--color-border)] px-4 py-4 space-y-3">
+      <div className="border-t border-[var(--color-border)] px-4 py-4">
         {userEmail ? (
           <div className="space-y-2">
-            <p className="truncate px-1 font-mono-data text-[12px] text-[var(--color-ink-secondary)]" title={userEmail}>
+            <p
+              className="truncate px-1 font-mono-data text-[11px] text-[var(--color-ink-secondary)]"
+              title={userEmail}
+            >
               {userEmail}
             </p>
             <button
               type="button"
               onClick={() => void handleSignOut()}
-              className="flex w-full cursor-pointer items-center gap-2 rounded-[6px] px-2 py-1.5 text-[12px] font-medium text-[var(--color-muted)] hover:bg-[var(--color-surface-subtle)] hover:text-[var(--color-ink)]"
+              className="flex w-full cursor-pointer items-center gap-2 rounded-[4px] px-2 py-1.5 text-[12px] font-medium text-[var(--color-muted)] hover:bg-[var(--color-surface-subtle)] hover:text-[var(--color-ink)]"
             >
               <SignOut size={14} weight="regular" aria-hidden="true" />
               Sign out
@@ -152,18 +155,18 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
 export function Sidebar({ mobileOpen, onCloseMobile }: SidebarProps) {
   return (
     <>
-      <aside className="hidden w-[240px] shrink-0 border-r border-[var(--color-border)] md:sticky md:top-0 md:block md:h-dvh">
+      <aside className="hidden w-[240px] shrink-0 border-r-[1.5px] border-[var(--color-ink)] md:sticky md:top-0 md:block md:h-dvh">
         <SidebarContent />
       </aside>
 
       {mobileOpen ? (
         <div className="fixed inset-0 z-40 flex md:hidden" role="dialog" aria-modal="true">
           <div
-            className="fixed inset-0 bg-[#111827]/25"
+            className="fixed inset-0 bg-[#1C1917]/35"
             aria-hidden="true"
             onClick={onCloseMobile}
           />
-          <aside className="relative z-50 h-full w-[260px] max-w-[82vw] border-r border-[var(--color-border)] bg-[var(--color-surface)]">
+          <aside className="relative z-50 h-full w-[260px] max-w-[82vw] border-r-[1.5px] border-[var(--color-ink)] bg-[var(--color-surface)]">
             <SidebarContent onNavigate={onCloseMobile} />
           </aside>
         </div>
