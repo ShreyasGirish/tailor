@@ -13,19 +13,17 @@ SchemaT = TypeVar("SchemaT", bound=BaseModel)
 
 
 class GeminiProvider(AIProvider):
-    """Google Gemini implementation of AIProvider using the google-genai SDK.
-
-    Uses the Interactions API with strict JSON schema output and `store=False`
-    by default so candidate data is not retained server-side without consent.
-    """
+    """Google Gemini implementation of AIProvider using the google-genai SDK."""
 
     def __init__(
         self,
         api_key: str | None = None,
         default_model: str = "gemini-4-hydrogen",
+        groq_api_key: str | None = None,
     ) -> None:
         self._api_key = api_key.strip() if api_key else None
         self._default_model = default_model
+        self._groq_api_key = groq_api_key.strip() if groq_api_key else None
         self._client: Any | None = None
 
     @property
@@ -80,3 +78,41 @@ class GeminiProvider(AIProvider):
             raise AIProviderError("Gemini returned an empty response for structured output.")
 
         return response_schema.model_validate_json(output_text)
+
+    async def transcribe_audio(
+        self,
+        *,
+        audio_bytes: bytes,
+        mime_type: str,
+        prompt: str = "",
+    ) -> str:
+        _ = prompt
+        import httpx
+
+        from app.core.config import get_settings
+
+        groq_key = self._groq_api_key or (get_settings().groq_api_key or "").strip()
+        if not groq_key:
+            raise AIProviderNotConfiguredError(
+                "GROQ_API_KEY is not set. Configure it in backend/.env to enable voice transcription."
+            )
+
+        clean_mime = mime_type.split(";")[0].strip().lower() or "audio/webm"
+        ext = "mp4" if "mp4" in clean_mime else "ogg" if "ogg" in clean_mime else "wav" if "wav" in clean_mime else "webm"
+
+        async with httpx.AsyncClient(timeout=30.0) as client:
+            resp = await client.post(
+                "https://api.groq.com/openai/v1/audio/transcriptions",
+                headers={"Authorization": f"Bearer {groq_key}"},
+                files={"file": (f"answer.{ext}", audio_bytes, clean_mime)},
+                data={"model": "whisper-large-v3-turbo", "language": "en"},
+            )
+
+        if resp.status_code >= 400:
+            raise AIProviderError(f"Groq transcription failed ({resp.status_code}): {resp.text}")
+
+        payload = resp.json()
+        text = str(payload.get("text") or "").strip()
+        if not text:
+            raise ValueError("No speech detected in the recording.")
+        return text

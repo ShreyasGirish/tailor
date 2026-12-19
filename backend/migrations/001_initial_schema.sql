@@ -556,3 +556,18 @@ create policy "resumes_storage_update_own"
 create policy "resumes_storage_delete_own"
   on storage.objects for delete
   using (bucket_id = 'resumes' and (storage.foldername(name))[1] = auth.uid()::text);
+
+-- ============================================================================
+-- Schema & Table Grants (prevent "permission denied for table ..." on fresh DBs)
+-- Note: Strict RLS policies above remain enforced on every table.
+-- ============================================================================
+
+grant usage on schema public to anon, authenticated, service_role;
+grant all on all tables in schema public to authenticated, service_role;
+grant all on all sequences in schema public to authenticated, service_role;
+
+alter default privileges in schema public
+  grant all on tables to authenticated, service_role;
+
+alter default privileges in schema public
+  grant all on sequences to authenticated, service_role;

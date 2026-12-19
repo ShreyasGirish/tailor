@@ -15,12 +15,7 @@ class AIProviderNotConfiguredError(AIProviderError):
 
 
 class AIProvider(ABC):
-    """Abstract interface for all LLM calls in TAILOR.
-
-    Domain services (ResumeParser, JobAnalyzer, ResumeTailor, ATSAnalyzer,
-    InterviewCoach) depend strictly on this interface so providers can be
-    swapped without changing business logic or API routes.
-    """
+    """Abstract interface for all LLM calls in TAILOR."""
 
     @property
     @abstractmethod
@@ -46,13 +41,14 @@ class AIProvider(ABC):
         model: str | None = None,
         store: bool = False,
     ) -> SchemaT:
-        """Execute a generation request validated strictly against a Pydantic v2 schema.
+        """Execute a generation request validated strictly against a Pydantic v2 schema."""
 
-        Args:
-            prompt: User or task prompt content.
-            response_schema: Pydantic BaseModel subclass defining the expected JSON schema.
-            system_instruction: Optional grounding instruction (e.g., zero-fabrication rules).
-            model: Optional model override.
-            store: Whether the provider may persist the interaction. Defaults to False
-                to uphold candidate resume and interview privacy.
-        """
+    async def transcribe_audio(
+        self,
+        *,
+        audio_bytes: bytes,
+        mime_type: str,
+        prompt: str = "Transcribe the candidate's spoken interview answer verbatim.",
+    ) -> str:
+        """Transcribe short spoken audio into plain text."""
+        raise NotImplementedError("Audio transcription is not implemented for this AIProvider.")

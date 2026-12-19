@@ -27,6 +27,7 @@ class Settings(BaseSettings):
     ai_provider: str = "gemini"
     gemini_api_key: str | None = None
     gemini_model: str = "gemini-4-hydrogen"
+    groq_api_key: str | None = None
 
     supabase_url: str | None = None
     supabase_anon_key: str | None = None

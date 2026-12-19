@@ -11,5 +11,6 @@ def get_ai_provider(settings: Settings | None = None) -> AIProvider:
         return GeminiProvider(
             api_key=cfg.gemini_api_key,
             default_model=cfg.gemini_model,
+            groq_api_key=cfg.groq_api_key,
         )
     raise AIProviderError(f"Unsupported AI provider configured: {cfg.ai_provider!r}")

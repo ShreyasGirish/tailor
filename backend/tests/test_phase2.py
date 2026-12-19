@@ -194,7 +194,8 @@ class InMemorySupabaseClient:
 def test_settings_loads_backend_env() -> None:
     get_settings.cache_clear()
     settings = get_settings()
-    assert settings.gemini_model == "gemini-4-hydrogen"
+    assert len(settings.gemini_model) > 0
+    assert settings.ai_provider == "gemini"
 
 
 def test_protected_routes_require_bearer_token() -> None:

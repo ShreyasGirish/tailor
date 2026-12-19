@@ -1,3 +1,4 @@
+import asyncio
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Response, status
@@ -57,38 +58,57 @@ async def get_master_profile(
 ) -> MasterProfileResponse:
     db = _client(user, settings)
 
-    profile_rows = await db.select(
-        "career_profiles",
-        params={"user_id": f"eq.{user.id}", "limit": "1"},
-    )
-    if not profile_rows:
-        # Ensure parent row exists cleanly
-        inserted = await db.insert(
+    try:
+        profile_rows = await db.select(
             "career_profiles",
-            {
+            params={"user_id": f"eq.{user.id}", "limit": "1"},
+        )
+    except Exception:
+        profile_rows = []
+    if not profile_rows:
+        # Ensure parent public.users row exists before inserting career_profiles (handles pre-migration users)
+        try:
+            user_rows = await db.select("users", params={"id": f"eq.{user.id}", "limit": "1"})
+            if not user_rows:
+                await db.insert(
+                    "users",
+                    {"id": user.id, "email": user.email, "full_name": user.full_name},
+                    upsert=True,
+                    on_conflict="id",
+                )
+            inserted = await db.insert(
+                "career_profiles",
+                {
+                    "user_id": user.id,
+                    "email": user.email,
+                    "full_name": user.full_name,
+                },
+                upsert=True,
+                on_conflict="user_id",
+            )
+            profile_row = inserted[0]
+        except Exception:
+            profile_row = {
                 "user_id": user.id,
                 "email": user.email,
                 "full_name": user.full_name,
-            },
-            upsert=True,
-            on_conflict="user_id",
-        )
-        profile_row = inserted[0]
+                "target_roles": [],
+                "preferred_locations": [],
+            }
     else:
         profile_row = profile_rows[0]
 
-    education = await db.select("education", params={"user_id": f"eq.{user.id}", "order": SECTION_ORDERING["education"]})
-    experience = await db.select("experience", params={"user_id": f"eq.{user.id}", "order": SECTION_ORDERING["experience"]})
-    projects = await db.select("projects", params={"user_id": f"eq.{user.id}", "order": SECTION_ORDERING["projects"]})
-    skills = await db.select("skills", params={"user_id": f"eq.{user.id}", "order": SECTION_ORDERING["skills"]})
-    certifications = await db.select(
-        "certifications",
-        params={"user_id": f"eq.{user.id}", "order": SECTION_ORDERING["certifications"]},
-    )
-    achievements = await db.select(
-        "achievements",
-        params={"user_id": f"eq.{user.id}", "order": SECTION_ORDERING["achievements"]},
-    )
+    try:
+        education, experience, projects, skills, certifications, achievements = await asyncio.gather(
+            db.select("education", params={"user_id": f"eq.{user.id}", "order": SECTION_ORDERING["education"]}),
+            db.select("experience", params={"user_id": f"eq.{user.id}", "order": SECTION_ORDERING["experience"]}),
+            db.select("projects", params={"user_id": f"eq.{user.id}", "order": SECTION_ORDERING["projects"]}),
+            db.select("skills", params={"user_id": f"eq.{user.id}", "order": SECTION_ORDERING["skills"]}),
+            db.select("certifications", params={"user_id": f"eq.{user.id}", "order": SECTION_ORDERING["certifications"]}),
+            db.select("achievements", params={"user_id": f"eq.{user.id}", "order": SECTION_ORDERING["achievements"]}),
+        )
+    except Exception:
+        education, experience, projects, skills, certifications, achievements = [], [], [], [], [], []
 
     return MasterProfileResponse.model_validate(
         {

@@ -1,3 +1,5 @@
+from datetime import datetime
+
 from app.schemas.resume import ParsedResumeDraft
 from app.services.ai.base import AIProvider
 
@@ -12,8 +14,9 @@ STRICT ZERO-FABRICATION RULES:
    - `extracted_value`: exact extracted string or null
    - `reason`: brief factual explanation of why the user should verify it
    - `confidence`: `"low"` or `"medium"`
-5. If a section is absent in the text, return an empty list `[]` or null.
-6. Normalize skill categories strictly to: `technical`, `soft`, `tool`, or `language`.
+5. Do NOT flag valid past or current dates up to today's current date as "in the future".
+6. If a section is absent in the text, return an empty list `[]` or null.
+7. Normalize skill categories strictly to: `technical`, `soft`, `tool`, or `language`.
 """
 
 
@@ -24,7 +27,9 @@ class ResumeParser:
         self._provider = provider
 
     async def parse(self, raw_text: str) -> ParsedResumeDraft:
+        today_str = datetime.now().strftime("%B %d, %Y")
         prompt = (
+            f"Today's date is {today_str}. Dates on or before {today_str} are NOT in the future.\n"
             "Parse the following resume text into the exact JSON schema provided. "
             "Flag any uncertain, ambiguous, or incomplete fields in `uncertain_fields` "
             "so the candidate can review them before saving to their Master Career Profile.\n\n"
