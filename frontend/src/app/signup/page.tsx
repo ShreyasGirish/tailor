@@ -5,7 +5,10 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useState } from "react";
 
+import { TailorLogo } from "@/components/icons/TailorLogo";
 import { InlineError } from "@/components/ui/InlineError";
+import { PasswordInput } from "@/components/ui/PasswordInput";
+import { TailorLoader } from "@/components/ui/TailorLoader";
 import { createClient, isGoogleProviderEnabled } from "@/lib/supabase/client";
 import { formatAuthError } from "@/lib/supabase/errors";
 
@@ -94,9 +97,10 @@ export default function SignupPage() {
       <div className="mb-6">
         <Link
           href="/"
-          className="font-heading text-[20px] font-bold tracking-[-0.02em] text-[var(--color-ink)]"
+          className="inline-flex items-center gap-2 font-heading text-[20px] font-bold tracking-[-0.02em] text-[var(--color-ink)]"
         >
-          TAILOR
+          <TailorLogo className="h-8 w-auto" />
+          <span>TAILOR</span>
         </Link>
         <h1 className="font-heading mt-4 text-[28px] leading-[34px] font-semibold tracking-[-0.02em] text-[var(--color-ink)]">
           Create your account
@@ -192,16 +196,14 @@ export default function SignupPage() {
                 >
                   Password
                 </label>
-                <input
+                <PasswordInput
                   id="signup-password"
                   name="password"
-                  type="password"
                   required
                   minLength={8}
                   autoComplete="new-password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="input-dossier h-10 w-full px-3 text-[14px]"
                 />
                 <p className="mt-1 font-mono-data text-[11px] text-[var(--color-muted)]">
                   Minimum 8 characters.
@@ -209,7 +211,11 @@ export default function SignupPage() {
               </div>
 
               <button type="submit" disabled={busy} className="btn-primary h-10 w-full px-4 text-[13px]">
-                {submitting ? "Creating account" : "Create account"}
+                {submitting ? (
+                  <TailorLoader size="sm" tone="inverse" label="Creating account" />
+                ) : (
+                  "Create account"
+                )}
               </button>
             </form>
           </>

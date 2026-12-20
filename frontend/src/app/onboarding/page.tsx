@@ -48,7 +48,7 @@ export default function OnboardingPage() {
         if (!active) return;
 
         if (me.onboarding_completed) {
-          router.replace("/profile");
+          router.replace("/dashboard");
           return;
         }
 
@@ -83,7 +83,6 @@ export default function OnboardingPage() {
         career_level: careerLevel,
       });
       router.push("/profile");
-      router.refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not save onboarding details.");
     } finally {

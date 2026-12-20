@@ -58,9 +58,10 @@ class GeminiProvider(AIProvider):
         store: bool = False,
     ) -> SchemaT:
         client = self._get_client()
+        active_model = model or self._default_model
 
         request_kwargs: dict[str, Any] = {
-            "model": model or self._default_model,
+            "model": active_model,
             "input": prompt,
             "store": store,
             "response_format": {
@@ -69,6 +70,8 @@ class GeminiProvider(AIProvider):
                 "schema": response_schema.model_json_schema(),
             },
         }
+        if active_model.startswith("gemini-3") or active_model.startswith("gemini-4"):
+            request_kwargs["generation_config"] = {"thinking_level": "minimal"}
         if system_instruction:
             request_kwargs["system_instruction"] = system_instruction
 

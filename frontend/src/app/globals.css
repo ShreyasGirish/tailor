@@ -37,6 +37,38 @@
   --radius-md: 6px;
 }
 
+html[data-theme="dark"],
+html.dark {
+  --color-paper: #121211;
+  --color-surface: #1C1917;
+  --color-surface-subtle: #262320;
+  --color-border: #292524;
+  --color-border-strong: #44403C;
+  --color-ink: #F4EFE6;
+  --color-ink-secondary: #D6D3D1;
+  --color-muted: #A8A29E;
+
+  --color-accent: #EA580C;
+  --color-accent-hover: #F97316;
+  --color-accent-soft: #2E1A12;
+
+  --color-ok: #4ADE80;
+  --color-ok-surface: #11261B;
+  --color-ok-border: #166534;
+
+  --color-info: #60A5FA;
+  --color-info-surface: #131F36;
+  --color-info-border: #1D4ED8;
+
+  --color-error: #F87171;
+  --color-error-surface: #2B1414;
+  --color-error-border: #991B1B;
+
+  --shadow-offset: 3px 3px 0px #000000;
+  --shadow-offset-hover: 4px 4px 0px #000000;
+  --shadow-offset-active: 1px 1px 0px #000000;
+}
+
 @theme inline {
   --color-paper: var(--color-paper);
   --color-surface: var(--color-surface);
@@ -90,10 +122,10 @@ h3,
     align-items: center;
     justify-content: center;
     gap: 0.375rem;
-    border: 1.5px solid var(--color-ink);
+    border: 1.5px solid var(--color-border-strong);
     border-radius: var(--radius-sm);
     background-color: var(--color-accent);
-    color: var(--color-surface);
+    color: #FFFDF8;
     font-weight: 600;
     box-shadow: var(--shadow-offset);
     cursor: pointer;
@@ -122,7 +154,7 @@ h3,
     align-items: center;
     justify-content: center;
     gap: 0.375rem;
-    border: 1.5px solid var(--color-ink);
+    border: 1.5px solid var(--color-border-strong);
     border-radius: var(--radius-sm);
     background-color: var(--color-surface);
     color: var(--color-ink);
@@ -134,12 +166,12 @@ h3,
   .btn-secondary:hover:not(:disabled) {
     background-color: var(--color-surface-subtle);
     transform: translate(-1px, -1px);
-    box-shadow: 2px 2px 0px var(--color-ink);
+    box-shadow: 2px 2px 0px var(--color-border-strong);
   }
 
   .btn-secondary:active:not(:disabled) {
     transform: translate(1px, 1px);
-    box-shadow: 0px 0px 0px var(--color-ink);
+    box-shadow: 0px 0px 0px var(--color-border-strong);
   }
 
   .btn-secondary:disabled {
@@ -148,7 +180,7 @@ h3,
   }
 
   .panel-dossier {
-    border: 1.5px solid var(--color-ink);
+    border: 1.5px solid var(--color-border-strong);
     border-radius: var(--radius-md);
     background-color: var(--color-surface);
     box-shadow: var(--shadow-offset);
@@ -156,7 +188,7 @@ h3,
   }
 
   .panel-dossier-interactive {
-    border: 1.5px solid var(--color-ink);
+    border: 1.5px solid var(--color-border-strong);
     border-radius: var(--radius-md);
     background-color: var(--color-surface);
     box-shadow: var(--shadow-offset);
@@ -176,13 +208,13 @@ h3,
   }
 
   .sheet-dossier {
-    border: 1.5px solid var(--color-ink);
+    border: 1.5px solid var(--color-border-strong);
     border-radius: var(--radius-md);
     background-color: var(--color-surface);
   }
 
   .input-dossier {
-    border: 1.5px solid var(--color-ink);
+    border: 1.5px solid var(--color-border-strong);
     border-radius: var(--radius-sm);
     background-color: var(--color-surface);
     color: var(--color-ink);
@@ -212,6 +244,55 @@ h3,
 
   .expand-panel-inner {
     overflow: hidden;
+  }
+
+  /* Custom TAILOR editorial sewing-stitch loader */
+  .tailor-stitch {
+    stroke-dasharray: 12 6;
+    stroke-dashoffset: 36;
+    animation: tailor-stitch-run 1.15s linear infinite;
+  }
+
+  .tailor-stitch-delay {
+    stroke-dasharray: 10 8;
+    stroke-dashoffset: 36;
+    animation: tailor-stitch-run 1.15s linear infinite;
+    animation-delay: 0.25s;
+  }
+
+  .tailor-marker {
+    animation: tailor-marker-slide 1.15s ease-in-out infinite;
+  }
+}
+
+@keyframes tailor-stitch-run {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes tailor-marker-slide {
+  0%,
+  100% {
+    transform: translateX(0px);
+  }
+  50% {
+    transform: translateX(18px);
+  }
+}
+
+.arthur-bar {
+  transform-origin: bottom center;
+  animation: arthur-wave 0.75s ease-in-out infinite;
+}
+
+@keyframes arthur-wave {
+  0%,
+  100% {
+    transform: scaleY(0.35);
+  }
+  50% {
+    transform: scaleY(1);
   }
 }
 

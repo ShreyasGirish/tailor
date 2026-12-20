@@ -8,6 +8,16 @@ export function formatAuthError(error: unknown, fallback: string): string {
   const lower = raw.toLowerCase();
 
   if (
+    lower.includes("failed to fetch") ||
+    lower.includes("networkerror") ||
+    lower.includes("load failed") ||
+    lower.includes("err_connection") ||
+    lower.includes("network request failed")
+  ) {
+    return "Could not reach the server. Check your internet connection and verify both the backend (port 8000) and Supabase are reachable, then try again.";
+  }
+
+  if (
     lower.includes("provider is not enabled") ||
     lower.includes("unsupported provider")
   ) {
@@ -34,6 +44,10 @@ export function formatAuthError(error: unknown, fallback: string): string {
 
   if (lower.includes("already registered") || lower.includes("already been registered")) {
     return "An account with this email already exists. Try signing in or resetting your password.";
+  }
+
+  if (lower.includes("code verifier") || lower.includes("pkce")) {
+    return "Your email is confirmed. Please sign in with your password.";
   }
 
   return raw || fallback;

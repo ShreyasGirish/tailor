@@ -5,16 +5,20 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { type FormEvent, Suspense, useState } from "react";
 
+import { TailorLogo } from "@/components/icons/TailorLogo";
 import { InlineError } from "@/components/ui/InlineError";
+import { PasswordInput } from "@/components/ui/PasswordInput";
+import { TailorLoader } from "@/components/ui/TailorLoader";
 import { createClient, isGoogleProviderEnabled } from "@/lib/supabase/client";
 import { formatAuthError } from "@/lib/supabase/errors";
 
 function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const nextPath = searchParams.get("next") || "/profile";
+  const nextPath = searchParams.get("next") || "/dashboard";
   const callbackError = searchParams.get("error");
   const callbackMessage = searchParams.get("message");
+  const emailConfirmed = searchParams.get("confirmed") === "1";
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -32,6 +36,7 @@ function LoginForm() {
     event.preventDefault();
     setError(null);
     setSubmitting(true);
+    let navigating = false;
     try {
       const supabase = createClient();
       const { error: signInError } = await supabase.auth.signInWithPassword({
@@ -42,12 +47,14 @@ function LoginForm() {
         setError(formatAuthError(signInError, "Could not sign in."));
         return;
       }
-      router.push(nextPath.startsWith("/") && !nextPath.startsWith("//") ? nextPath : "/profile");
-      router.refresh();
+      navigating = true;
+      router.push(nextPath.startsWith("/") && !nextPath.startsWith("//") ? nextPath : "/dashboard");
     } catch (err) {
       setError(formatAuthError(err, "Could not sign in."));
     } finally {
-      setSubmitting(false);
+      if (!navigating) {
+        setSubmitting(false);
+      }
     }
   }
 
@@ -92,9 +99,10 @@ function LoginForm() {
       <div className="mb-7">
         <Link
           href="/"
-          className="font-heading text-[20px] font-bold tracking-[-0.02em] text-[var(--color-ink)]"
+          className="inline-flex items-center gap-2 font-heading text-[20px] font-bold tracking-[-0.02em] text-[var(--color-ink)]"
         >
-          TAILOR
+          <TailorLogo className="h-8 w-auto" />
+          <span>TAILOR</span>
         </Link>
         <h1 className="font-heading mt-5 text-[28px] leading-[34px] font-semibold tracking-[-0.02em] text-[var(--color-ink)]">
           Sign in to your workspace
@@ -105,6 +113,15 @@ function LoginForm() {
       </div>
 
       <div className="panel-dossier p-6">
+        {emailConfirmed && !error ? (
+          <div
+            role="status"
+            className="mb-5 rounded-[4px] border-[1.5px] border-[var(--color-ok-border)] bg-[var(--color-ok-surface)] px-4 py-3 text-[13px] font-medium text-[var(--color-ok)]"
+          >
+            Your email is confirmed. Please sign in with your password.
+          </div>
+        ) : null}
+
         {error ? (
           <div className="mb-5">
             <InlineError message={error} />
@@ -163,20 +180,18 @@ function LoginForm() {
                 Forgot password
               </Link>
             </div>
-            <input
+            <PasswordInput
               id="login-password"
               name="password"
-              type="password"
               required
               autoComplete="current-password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="input-dossier h-10 w-full px-3 text-[14px]"
             />
           </div>
 
           <button type="submit" disabled={busy} className="btn-primary h-10 w-full px-4 text-[13px]">
-            {submitting ? "Signing in" : "Sign in"}
+            {submitting ? <TailorLoader size="sm" tone="inverse" label="Signing in" /> : "Sign in"}
           </button>
         </form>
       </div>

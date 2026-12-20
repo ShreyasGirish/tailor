@@ -183,3 +183,11 @@ class TailoredResumeUpdateRequest(BaseModel):
 
     title: str | None = Field(default=None, max_length=200)
     tailored_resume: TailoredResumeDraft
+
+
+class OutreachKitResponse(BaseModel):
+    """Zero-fabrication LinkedIn DM and 3-paragraph cold email / cover note."""
+
+    linkedin_dm: str = Field(description="Concise LinkedIn referral/recruiter DM under 300 characters.")
+    cold_email_subject: str = Field(description="Clear, direct email subject line.")
+    cold_email_body: str = Field(description="Short 3-paragraph cover note / cold email.")

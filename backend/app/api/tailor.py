@@ -7,6 +7,7 @@ from app.core.auth import AuthenticatedUser, get_current_user
 from app.core.config import Settings, get_settings
 from app.schemas.job import (
     ATSAnalysisResult,
+    OutreachKitResponse,
     TailoredResumeDraft,
     TailoredResumeResponse,
     TailoredResumeUpdateRequest,
@@ -285,6 +286,53 @@ async def update_tailored_resume(
         created_at=saved.get("created_at"),
         updated_at=saved.get("updated_at"),
     )
+
+
+@router.post("/tailor/{tailored_resume_id}/outreach", response_model=OutreachKitResponse)
+async def generate_outreach_kit(
+    tailored_resume_id: str,
+    user: AuthenticatedUser = Depends(get_current_user),
+    settings: Settings = Depends(get_settings),
+) -> OutreachKitResponse:
+    db = _client(user, settings)
+    rows = await db.select(
+        "resumes",
+        params={"id": f"eq.{tailored_resume_id}", "user_id": f"eq.{user.id}", "limit": "1"},
+    )
+    if not rows:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Tailored resume not found.")
+    job_id, draft, _ats = _extract_tailored_bundle(rows[0])
+
+    job_analysis = None
+    role_title = str(rows[0].get("title") or draft.headline or "Target Role")
+    company_name: str | None = None
+    if job_id:
+        jobs = await db.select("jobs", params={"id": f"eq.{job_id}", "user_id": f"eq.{user.id}", "limit": "1"})
+        analyses = await db.select("job_analyses", params={"job_id": f"eq.{job_id}", "user_id": f"eq.{user.id}", "limit": "1"})
+        if jobs:
+            role_title = str(jobs[0].get("title") or role_title)
+            company_name = jobs[0].get("company")
+        if jobs and analyses:
+            job_analysis = _unpack_analysis(jobs[0], analyses[0])
+
+    master = await _load_master_profile(db, user)
+    provider = get_ai_provider(settings)
+    tailor = ResumeTailor(provider)
+    try:
+        return await tailor.generate_outreach(
+            master_profile=master,
+            tailored_resume=draft,
+            job_analysis=job_analysis,
+            role_title=role_title,
+            company_name=company_name,
+        )
+    except AIProviderError as exc:
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc
+    except Exception as exc:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail=f"Failed to generate outreach kit: {exc}",
+        ) from exc
 
 
 @router.post("/resumes/{resume_id}/export/pdf")

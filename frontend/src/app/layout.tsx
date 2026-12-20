@@ -31,12 +31,18 @@ export const metadata: Metadata = {
   description: "One verified Master Career Profile that powers every job application.",
 };
 
+const THEME_INIT_SCRIPT = `(function(){try{var t=localStorage.getItem("tailor-theme");if(t==="dark"){document.documentElement.dataset.theme="dark";document.documentElement.classList.add("dark");}else{document.documentElement.dataset.theme="light";document.documentElement.classList.remove("dark");}}catch(e){}})();`;
+
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html
       lang="en"
+      suppressHydrationWarning
       className={`${fraunces.variable} ${plusJakartaSans.variable} ${ibmPlexMono.variable}`}
     >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+      </head>
       <body className="min-h-dvh bg-[var(--color-paper)] text-[var(--color-ink)]">
         <AppShell>{children}</AppShell>
       </body>

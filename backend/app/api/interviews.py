@@ -12,6 +12,7 @@ from app.schemas.interview import (
     CreateInterviewSessionRequest,
     InterviewAnswerRecord,
     InterviewQuestion,
+    InterviewRoundType,
     InterviewSessionResponse,
     InterviewVerdict,
     SubmitAnswerRequest,
@@ -31,16 +32,21 @@ def _client(user: AuthenticatedUser, settings: Settings) -> SupabaseClient:
 
 def _unpack_session_bundle(
     row: dict[str, Any],
-) -> tuple[CompanyCalibration, list[InterviewQuestion], InterviewVerdict | None]:
+) -> tuple[CompanyCalibration, list[InterviewQuestion], InterviewVerdict | None, InterviewRoundType]:
     raw = row.get("questions")
     if isinstance(raw, dict):
         cal_raw = raw.get("calibration")
         items_raw = raw.get("items") or []
         verdict_raw = raw.get("verdict")
+        round_raw = raw.get("round_type") or "full_mock"
     else:
         cal_raw = None
         items_raw = raw if isinstance(raw, list) else []
         verdict_raw = None
+        round_raw = "full_mock"
+
+    if round_raw not in ("full_mock", "resume", "hr_behavioral", "technical"):
+        round_raw = "full_mock"
 
     if isinstance(cal_raw, dict):
         calibration = CompanyCalibration.model_validate(cal_raw)
@@ -54,7 +60,7 @@ def _unpack_session_bundle(
 
     questions = [InterviewQuestion.model_validate(item) for item in items_raw]
     verdict = InterviewVerdict.model_validate(verdict_raw) if isinstance(verdict_raw, dict) else None
-    return calibration, questions, verdict
+    return calibration, questions, verdict, round_raw
 
 
 def _format_answer_row(row: dict[str, Any]) -> InterviewAnswerRecord:
@@ -72,12 +78,13 @@ def _format_answer_row(row: dict[str, Any]) -> InterviewAnswerRecord:
 
 
 def _format_session(row: dict[str, Any], answer_rows: list[dict[str, Any]]) -> InterviewSessionResponse:
-    calibration, questions, verdict = _unpack_session_bundle(row)
+    calibration, questions, verdict, round_type = _unpack_session_bundle(row)
     return InterviewSessionResponse(
         id=str(row["id"]),
         user_id=str(row["user_id"]),
         job_id=str(row["job_id"]) if row.get("job_id") else None,
         mode=row["mode"],
+        round_type=round_type,
         difficulty=row["difficulty"],
         title=str(row["title"]),
         status=row["status"],
@@ -126,20 +133,19 @@ async def create_interview_session(
     coach = InterviewCoach(provider)
 
     try:
-        calibration = await coach.calibrate_company_interview(
+        bundle = await coach.prepare_session(
             company=company_label,
             role=role,
             career_level=payload.career_level,
             past_experience_text=payload.past_experience_text,
-        )
-        questions = await coach.generate_questions(
-            mode=payload.mode,
             difficulty=payload.difficulty,
             count=payload.question_count,
-            calibration=calibration,
             master_profile=master,
             job_analysis=job_analysis,
+            round_type=payload.round_type,
         )
+        calibration = bundle.calibration
+        questions = bundle.questions
     except AIProviderError as exc:
         raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc
     except Exception as exc:
@@ -148,8 +154,13 @@ async def create_interview_session(
             detail=f"Failed to prepare interview session: {exc}",
         ) from exc
 
-    mode_label = {"technical": "Technical Prep", "behavioral": "Behavioral Prep", "mock": "Mock Interview"}[payload.mode]
-    title = f"{role} — {company_label} ({mode_label})"
+    round_label = {
+        "full_mock": "Full Mock",
+        "resume": "Resume Prep",
+        "hr_behavioral": "HR / Behavioral",
+        "technical": "Technical / Domain",
+    }[payload.round_type]
+    title = f"{role} — {company_label} ({round_label})"
 
     inserted = await db.insert(
         "interview_sessions",
@@ -160,6 +171,7 @@ async def create_interview_session(
             "difficulty": payload.difficulty,
             "title": title,
             "questions": {
+                "round_type": payload.round_type,
                 "calibration": calibration.model_dump(),
                 "items": [q.model_dump() for q in questions],
             },
@@ -227,7 +239,7 @@ async def submit_interview_answer(
     if not rows:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Interview session not found.")
 
-    calibration, questions, _verdict = _unpack_session_bundle(rows[0])
+    calibration, questions, _verdict, _round_type = _unpack_session_bundle(rows[0])
     rubric_hint = None
     for q in questions:
         if q.index == payload.question_index:
@@ -420,7 +432,7 @@ async def finish_interview_session(
             detail="Submit at least one answer before finishing the interview.",
         )
 
-    calibration, questions, _old_verdict = _unpack_session_bundle(rows[0])
+    calibration, questions, _old_verdict, round_type = _unpack_session_bundle(rows[0])
     formatted_answers = [_format_answer_row(a) for a in answer_rows]
     verdict = _compute_verdict(questions=questions, answers=formatted_answers)
 
@@ -453,6 +465,7 @@ async def finish_interview_session(
         {
             "status": "completed",
             "questions": {
+                "round_type": round_type,
                 "calibration": calibration.model_dump(),
                 "items": [q.model_dump() for q in questions],
                 "verdict": verdict.model_dump(),

@@ -4,6 +4,7 @@ import {
   Briefcase,
   ChatCenteredText,
   FileText,
+  House,
   SignOut,
   User,
   X,
@@ -12,6 +13,9 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { type ComponentType, useEffect, useState } from "react";
 
+import { TailorLogo } from "@/components/icons/TailorLogo";
+import { ThemeToggle } from "@/components/ui/ThemeToggle";
+import { invalidateCache } from "@/lib/cache";
 import { type NavIconKey, PRIMARY_NAV_ITEMS } from "@/lib/navigation";
 import { createClient } from "@/lib/supabase/client";
 
@@ -19,6 +23,7 @@ const ICONS: Record<
   NavIconKey,
   ComponentType<{ size?: number; weight?: "regular" | "fill"; "aria-hidden"?: boolean }>
 > = {
+  home: House,
   profile: User,
   tailor: FileText,
   interview: ChatCenteredText,
@@ -39,9 +44,9 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
     let active = true;
     try {
       const supabase = createClient();
-      void supabase.auth.getUser().then(({ data }) => {
-        if (active && data.user?.email) {
-          setUserEmail(data.user.email);
+      void supabase.auth.getSession().then(({ data }) => {
+        if (active && data.session?.user?.email) {
+          setUserEmail(data.session.user.email);
         }
       });
     } catch {
@@ -54,6 +59,7 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
 
   async function handleSignOut() {
     try {
+      invalidateCache();
       const supabase = createClient();
       await supabase.auth.signOut();
     } finally {
@@ -67,11 +73,12 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
     <div className="flex h-full flex-col bg-[var(--color-surface)]">
       <div className="flex h-14 items-center justify-between border-b-[1.5px] border-[var(--color-ink)] px-5">
         <Link
-          href="/profile"
+          href="/dashboard"
           onClick={onNavigate}
-          className="font-heading text-[18px] font-bold tracking-[-0.02em] text-[var(--color-ink)]"
+          className="inline-flex items-center gap-2 font-heading text-[18px] font-bold tracking-[-0.02em] text-[var(--color-ink)]"
         >
-          TAILOR
+          <TailorLogo className="h-8 w-auto" />
+          <span>TAILOR</span>
         </Link>
         {onNavigate ? (
           <button
@@ -97,6 +104,7 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
               <li key={item.href}>
                 <Link
                   href={item.href}
+                  prefetch={true}
                   onClick={onNavigate}
                   aria-current={isActive ? "page" : undefined}
                   className={`relative flex items-center gap-2.5 rounded-[4px] px-3 py-2 text-[13px] leading-[20px] transition-colors ${
@@ -124,9 +132,10 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
         </ul>
       </nav>
 
-      <div className="border-t border-[var(--color-border)] px-4 py-4">
+      <div className="space-y-2 border-t border-[var(--color-border)] px-4 py-4">
+        <ThemeToggle showLabel={true} />
         {userEmail ? (
-          <div className="space-y-2">
+          <div className="space-y-2 pt-1">
             <p
               className="truncate px-1 font-mono-data text-[11px] text-[var(--color-ink-secondary)]"
               title={userEmail}

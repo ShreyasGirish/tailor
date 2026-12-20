@@ -4,6 +4,7 @@ from typing import Literal
 from pydantic import BaseModel, Field
 
 InterviewMode = Literal["technical", "behavioral", "mock"]
+InterviewRoundType = Literal["full_mock", "resume", "hr_behavioral", "technical"]
 InterviewDifficultyTier = Literal["Entry", "Moderate", "Challenging", "Bar-Raiser"]
 DBDifficulty = Literal["easy", "medium", "hard"]
 SessionStatus = Literal["active", "completed", "archived"]
@@ -57,6 +58,13 @@ class QuestionSetOutput(BaseModel):
     questions: list[InterviewQuestion] = Field(default_factory=list)
 
 
+class SessionBundleOutput(BaseModel):
+    """Combined calibration + question set returned in a single AI call."""
+
+    calibration: CompanyCalibration
+    questions: list[InterviewQuestion] = Field(default_factory=list)
+
+
 class AnswerEvaluation(BaseModel):
     """Structured feedback produced after a candidate answers a question."""
 
@@ -80,6 +88,7 @@ class CreateInterviewSessionRequest(BaseModel):
     role: str | None = Field(default=None, max_length=200)
     career_level: str | None = Field(default=None, max_length=80)
     mode: InterviewMode = "mock"
+    round_type: InterviewRoundType = "full_mock"
     difficulty: DBDifficulty = "medium"
     question_count: int = Field(default=4, ge=1, le=8)
     past_experience_text: str | None = Field(default=None, max_length=12000)
@@ -134,6 +143,7 @@ class InterviewSessionResponse(BaseModel):
     user_id: str
     job_id: str | None = None
     mode: InterviewMode
+    round_type: InterviewRoundType = "full_mock"
     difficulty: DBDifficulty
     title: str
     status: SessionStatus

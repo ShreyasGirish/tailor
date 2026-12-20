@@ -4,6 +4,7 @@ import re
 from app.schemas.job import (
     JobAnalysisResult,
     MissingGap,
+    OutreachKitResponse,
     TailoredResumeDraft,
 )
 from app.schemas.profile import MasterProfileResponse
@@ -271,3 +272,49 @@ class ResumeTailor:
             store=False,
         )
         return enforce_zero_fabrication(raw_draft, master_profile)
+
+    async def generate_outreach(
+        self,
+        *,
+        master_profile: MasterProfileResponse,
+        tailored_resume: TailoredResumeDraft,
+        job_analysis: JobAnalysisResult | None,
+        role_title: str,
+        company_name: str | None,
+    ) -> OutreachKitResponse:
+        system_instruction = (
+            "You write concise, high-signal job outreach messages for TAILOR.\n"
+            "STRICT ZERO-FABRICATION RULES:\n"
+            "1. Reference ONLY skills, projects, or experience present in the candidate's verified Master Profile and tailored resume.\n"
+            "2. NEVER invent metrics, employers, years of experience, or tools.\n"
+            "3. `linkedin_dm` MUST be strictly under 300 characters (aim for 220-280 chars), mentioning 1-2 real matched skills/projects and a polite ask.\n"
+            "4. `cold_email_subject` must be clear and professional.\n"
+            "5. `cold_email_body` must be exactly 3 short paragraphs: (1) role & concise fit hook, (2) 1-2 verified project/skill highlights, (3) polite call to action.\n"
+        )
+        jd_context = (
+            job_analysis.model_dump_json(indent=2)
+            if job_analysis is not None
+            else f"Role: {role_title}, Company: {company_name or 'Hiring Team'}"
+        )
+        prompt = (
+            f"Target Role: {role_title}\n"
+            f"Target Company: {company_name or 'Hiring Team'}\n\n"
+            "--- JOB ANALYSIS ---\n"
+            f"{jd_context}\n\n"
+            "--- TAILORED RESUME SUMMARY & SKILLS ---\n"
+            f"Name: {tailored_resume.full_name or master_profile.profile.full_name}\n"
+            f"Headline: {tailored_resume.headline}\n"
+            f"Skills: {', '.join(tailored_resume.skills[:12])}\n"
+            f"Experience: {json.dumps([e.model_dump() for e in tailored_resume.experience[:2]])}\n"
+            f"Projects: {json.dumps([p.model_dump() for p in tailored_resume.projects[:2]])}\n"
+        )
+        out = await self._provider.generate_structured(
+            prompt=prompt,
+            response_schema=OutreachKitResponse,
+            system_instruction=system_instruction,
+            store=False,
+        )
+        dm = out.linkedin_dm.strip()
+        if len(dm) >= 300:
+            dm = dm[:296].rstrip() + "..."
+        return out.model_copy(update={"linkedin_dm": dm})

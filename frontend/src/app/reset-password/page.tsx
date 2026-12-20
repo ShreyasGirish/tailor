@@ -5,6 +5,8 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { type FormEvent, Suspense, useEffect, useState } from "react";
 
 import { InlineError } from "@/components/ui/InlineError";
+import { PasswordInput } from "@/components/ui/PasswordInput";
+import { TailorLoader } from "@/components/ui/TailorLoader";
 import { createClient } from "@/lib/supabase/client";
 import { formatAuthError } from "@/lib/supabase/errors";
 
@@ -155,16 +157,14 @@ function ResetPasswordForm() {
               >
                 New password
               </label>
-              <input
+              <PasswordInput
                 id="new-password"
                 name="new-password"
-                type="password"
                 required
                 minLength={8}
                 autoComplete="new-password"
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
-                className="input-dossier h-10 w-full px-3 text-[14px]"
               />
             </div>
             <div>
@@ -174,20 +174,22 @@ function ResetPasswordForm() {
               >
                 Confirm new password
               </label>
-              <input
+              <PasswordInput
                 id="confirm-password"
                 name="confirm-password"
-                type="password"
                 required
                 minLength={8}
                 autoComplete="new-password"
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
-                className="input-dossier h-10 w-full px-3 text-[14px]"
               />
             </div>
             <button type="submit" disabled={submitting} className="btn-primary h-10 w-full px-4 text-[13px]">
-              {submitting ? "Updating password" : "Update password"}
+              {submitting ? (
+                <TailorLoader size="sm" tone="inverse" label="Updating password" />
+              ) : (
+                "Update password"
+              )}
             </button>
           </form>
         ) : sent ? (
@@ -235,7 +237,11 @@ function ResetPasswordForm() {
             </div>
 
             <button type="submit" disabled={submitting} className="btn-primary h-10 w-full px-4 text-[13px]">
-              {submitting ? "Sending link" : "Send reset link"}
+              {submitting ? (
+                <TailorLoader size="sm" tone="inverse" label="Sending link" />
+              ) : (
+                "Send reset link"
+              )}
             </button>
           </form>
         )}

@@ -12,6 +12,7 @@ from app.schemas.interview import (
     CompanyCalibration,
     InterviewQuestion,
     QuestionSetOutput,
+    SessionBundleOutput,
 )
 from app.schemas.profile import MasterProfileResponse
 from app.services.ai import AIProvider, InterviewCoach
@@ -315,7 +316,8 @@ def test_interview_and_applications_api_flow(monkeypatch: pytest.MonkeyPatch) ->
         improvements=["Explain auth token handling"],
         follow_up_question="How did you protect endpoints from unauthorized access?",
     )
-    stub = SequenceAIProvider([cal, qset, ev])
+    bundle = SessionBundleOutput(calibration=cal, questions=qset.questions)
+    stub = SequenceAIProvider([bundle, ev])
 
     from app.api import applications as apps_api
     from app.api import interviews as int_api

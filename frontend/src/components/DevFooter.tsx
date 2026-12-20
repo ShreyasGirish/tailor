@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowClockwise } from "@phosphor-icons/react";
+import { ArrowClockwise, X } from "@phosphor-icons/react";
 import { useCallback, useEffect, useState } from "react";
 
 import { Skeleton } from "@/components/ui/Skeleton";
@@ -11,12 +11,18 @@ import {
 } from "@/lib/api";
 
 type FooterState =
+  | { status: "idle" }
   | { status: "loading" }
   | { status: "connected"; data: HealthCheckResult }
   | { status: "error"; message: string };
 
+/**
+ * Compact, collapsed-by-default developer status pill pinned quietly in the
+ * bottom-right corner of authenticated workspace pages only.
+ */
 export function DevFooter() {
-  const [state, setState] = useState<FooterState>({ status: "loading" });
+  const [open, setOpen] = useState(false);
+  const [state, setState] = useState<FooterState>({ status: "idle" });
 
   const checkHealth = useCallback(async (signal?: AbortSignal) => {
     setState({ status: "loading" });
@@ -32,82 +38,106 @@ export function DevFooter() {
   }, []);
 
   useEffect(() => {
+    if (!open || state.status !== "idle") return;
     const controller = new AbortController();
     void checkHealth(controller.signal);
     return () => controller.abort();
-  }, [checkHealth]);
+  }, [open, state.status, checkHealth]);
 
   const apiBase = getApiBaseUrl();
 
-  return (
-    <footer
-      aria-label="Development backend status"
-      className="border-t-[1.5px] border-[var(--color-ink)] bg-[var(--color-surface)] px-5 py-2.5 md:px-8"
-    >
-      <div className="flex min-h-[24px] flex-wrap items-center justify-between gap-x-6 gap-y-2 text-[12px] leading-[16px]">
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-          {state.status === "loading" ? (
-            <div className="flex items-center gap-2.5" aria-busy="true">
-              <Skeleton className="h-2 w-2 rounded-[1px]" />
-              <span className="font-mono-data text-[var(--color-muted)]">Checking backend</span>
-              <Skeleton className="h-3 w-20" />
-            </div>
-          ) : state.status === "connected" ? (
-            <>
-              <span className="inline-flex items-center gap-2 font-mono-data font-medium text-[var(--color-ok)]">
-                <span
-                  aria-hidden="true"
-                  className="inline-block h-2 w-2 rounded-[1px] bg-[var(--color-ok)]"
-                />
-                Backend connected
-              </span>
-              <span className="font-mono-data text-[var(--color-muted)]">
-                v{state.data.health.version}
-              </span>
-              <span className="font-mono-data text-[var(--color-muted)]">
-                provider={state.data.health.ai_provider}
-              </span>
-              <span className="font-mono-data text-[var(--color-muted)]">
-                ai={state.data.health.ai_configured ? "ready" : "key-unset"}
-              </span>
-              {typeof state.data.health.supabase_configured === "boolean" ? (
-                <span className="font-mono-data text-[var(--color-muted)]">
-                  db={state.data.health.supabase_configured ? "configured" : "unset"}
-                </span>
-              ) : null}
-              <span className="font-mono-data text-[var(--color-muted)]">
-                {state.data.latencyMs}ms
-              </span>
-            </>
-          ) : (
-            <div role="alert" className="flex flex-wrap items-center gap-2.5">
-              <span className="inline-flex items-center gap-2 font-mono-data font-medium text-[var(--color-error)]">
-                <span
-                  aria-hidden="true"
-                  className="inline-block h-2 w-2 rounded-[1px] bg-[var(--color-error)]"
-                />
-                Backend unreachable
-              </span>
-              <span className="text-[var(--color-muted)]">{state.message}</span>
-            </div>
-          )}
-        </div>
+  if (!open) {
+    return (
+      <div className="fixed bottom-3 right-3 z-20">
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          aria-expanded={false}
+          aria-label="Open backend status details"
+          className="inline-flex cursor-pointer items-center gap-1.5 rounded-[4px] border border-[var(--color-border)] bg-[var(--color-surface)]/95 px-2.5 py-1 font-mono-data text-[10px] font-medium text-[var(--color-muted)] transition-colors hover:border-[var(--color-ink)] hover:text-[var(--color-ink)]"
+        >
+          <span
+            aria-hidden="true"
+            className="inline-block h-1.5 w-1.5 rounded-[1px] bg-[var(--color-ok)]"
+          />
+          Status
+        </button>
+      </div>
+    );
+  }
 
-        <div className="flex items-center gap-4">
-          <span className="hidden font-mono-data text-[var(--color-muted)] sm:inline">
+  return (
+    <aside
+      aria-label="Backend status"
+      className="fixed bottom-3 right-3 z-30 w-[300px] max-w-[calc(100vw-24px)] rounded-[6px] border-[1.5px] border-[var(--color-ink)] bg-[var(--color-surface)] p-3 shadow-[3px_3px_0px_#1C1917]"
+    >
+      <div className="flex items-center justify-between border-b border-[var(--color-border)] pb-2">
+        <span className="font-mono-data text-[11px] font-semibold text-[var(--color-ink)]">
+          API Status
+        </span>
+        <button
+          type="button"
+          onClick={() => setOpen(false)}
+          aria-label="Close backend status"
+          className="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-[3px] text-[var(--color-muted)] hover:bg-[var(--color-surface-subtle)] hover:text-[var(--color-ink)]"
+        >
+          <X size={13} weight="bold" aria-hidden="true" />
+        </button>
+      </div>
+
+      <div className="mt-2.5 space-y-2 text-[11px]">
+        {state.status === "loading" || state.status === "idle" ? (
+          <div className="flex items-center gap-2" aria-busy="true">
+            <Skeleton className="h-2 w-2 rounded-[1px]" />
+            <span className="font-mono-data text-[var(--color-muted)]">Checking API</span>
+          </div>
+        ) : state.status === "connected" ? (
+          <dl className="space-y-1 font-mono-data text-[var(--color-muted)]">
+            <div className="flex justify-between">
+              <dt>State</dt>
+              <dd className="font-medium text-[var(--color-ok)]">Connected</dd>
+            </div>
+            <div className="flex justify-between">
+              <dt>Version</dt>
+              <dd className="text-[var(--color-ink)]">v{state.data.health.version}</dd>
+            </div>
+            <div className="flex justify-between">
+              <dt>Provider</dt>
+              <dd className="text-[var(--color-ink)]">{state.data.health.ai_provider}</dd>
+            </div>
+            <div className="flex justify-between">
+              <dt>AI / DB</dt>
+              <dd className="text-[var(--color-ink)]">
+                {state.data.health.ai_configured ? "ready" : "unset"} /{" "}
+                {state.data.health.supabase_configured ? "ready" : "unset"}
+              </dd>
+            </div>
+            <div className="flex justify-between">
+              <dt>Latency</dt>
+              <dd className="text-[var(--color-ink)]">{state.data.latencyMs}ms</dd>
+            </div>
+          </dl>
+        ) : (
+          <p role="alert" className="text-[var(--color-error)]">
+            Unreachable: {state.message}
+          </p>
+        )}
+
+        <div className="flex items-center justify-between border-t border-[var(--color-border)] pt-2">
+          <span className="truncate font-mono-data text-[10px] text-[var(--color-muted)]">
             {apiBase}/health
           </span>
           <button
             type="button"
             onClick={() => void checkHealth()}
             disabled={state.status === "loading"}
-            className="btn-secondary px-2.5 py-1 text-[12px]"
+            className="btn-secondary shrink-0 px-2 py-0.5 text-[11px]"
           >
-            <ArrowClockwise size={13} weight="bold" aria-hidden="true" />
+            <ArrowClockwise size={11} weight="bold" aria-hidden="true" />
             Recheck
           </button>
         </div>
       </div>
-    </footer>
+    </aside>
   );
 }

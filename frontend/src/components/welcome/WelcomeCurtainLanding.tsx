@@ -4,6 +4,9 @@ import { CaretUp } from "@phosphor-icons/react";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { TailorLogo } from "@/components/icons/TailorLogo";
+import { ThemeToggle } from "@/components/ui/ThemeToggle";
+
 const SESSION_KEY = "tailor_welcome_dismissed";
 
 const CURTAIN_STATS = [
@@ -39,13 +42,23 @@ const WORKFLOW_STEPS = [
   },
   {
     num: "03",
-    title: "Tailor, Check ATS & Prepare",
+    title: "Tailor, Outreach & Prepare",
     detail:
-      "Tighten and reorder real bullets with cited ATS coverage, export PDF or DOCX, and practice grounded mock interviews.",
+      "Tighten real bullets with cited ATS coverage, export PDF/DOCX, generate 1-click Outreach Kit DMs & cover notes, and practice with Dexter.",
   },
 ] as const;
 
 const COMPARISON_ROWS = [
+  {
+    dimension: "Where it works",
+    generic: "Trapped inside a single job board or generic template",
+    tailor: "Works everywhere: LinkedIn, Workday, Greenhouse, Lever, and direct referrals",
+  },
+  {
+    dimension: "Application control",
+    generic: "Auto-apply spam that blasts unreviewed drafts",
+    tailor: "Zero auto-apply spam — you approve every tailored line before applying",
+  },
   {
     dimension: "Source of truth",
     generic: "Rewrites blindly from a single PDF",
@@ -62,9 +75,9 @@ const COMPARISON_ROWS = [
     tailor: "Transparent, cited keyword & skill evidence",
   },
   {
-    dimension: "Workflow",
-    generic: "Resume only",
-    tailor: "End-to-end: Profile → Tailor → ATS → Mock Interview → Tracker",
+    dimension: "Interview readiness",
+    generic: "Stops at the resume PDF",
+    tailor: "End-to-end: Profile → Tailor → ATS → Practice with Dexter → Tracker",
   },
 ] as const;
 
@@ -195,8 +208,9 @@ export function WelcomeCurtainLanding() {
         {/* Curtain Top Bar */}
         <div className="border-b border-[#292524]">
           <div className="mx-auto flex h-16 w-full max-w-[1160px] items-center justify-between px-5 md:px-10">
-            <span className="font-heading text-[22px] font-bold tracking-[-0.02em] text-[#F4EFE6]">
-              TAILOR
+            <span className="inline-flex items-center gap-2.5 font-heading text-[22px] font-bold tracking-[-0.02em] text-[#F4EFE6]">
+              <TailorLogo className="h-8 w-auto" />
+              <span>TAILOR</span>
             </span>
             <span className="font-mono-data text-[11px] font-medium tracking-[0.08em] text-[#A8A29E]">
               AI CAREER COPILOT
@@ -264,12 +278,14 @@ export function WelcomeCurtainLanding() {
         <div className="mx-auto flex h-16 w-full max-w-[1160px] items-center justify-between px-5 md:px-10">
           <Link
             href="/"
-            className="font-heading text-[22px] font-bold tracking-[-0.02em] text-[var(--color-ink)]"
+            className="inline-flex items-center gap-2.5 font-heading text-[22px] font-bold tracking-[-0.02em] text-[var(--color-ink)]"
           >
-            TAILOR
+            <TailorLogo className="h-8 w-auto" />
+            <span>TAILOR</span>
           </Link>
 
           <nav aria-label="Account actions" className="flex items-center gap-2.5 sm:gap-3">
+            <ThemeToggle />
             <Link href="/login" className="btn-secondary h-9 px-3.5 text-[13px]">
               Sign in
             </Link>
@@ -296,8 +312,9 @@ export function WelcomeCurtainLanding() {
 
             <p className="mt-5 max-w-[54ch] text-[16px] leading-[26px] text-[var(--color-ink-secondary)]">
               Built for freshers, working professionals, career switchers, and senior candidates.
-              Keep every verified experience, project, and credential in one Master Career Profile
-              and adapt it cleanly to every job description.
+              Keep one verified Master Career Profile, approve every tailored line for LinkedIn,
+              Workday, Greenhouse, Lever, or direct referrals, and practice with Dexter for the
+              actual interview — with zero auto-apply spam.
             </p>
 
             <div className="mt-8 flex flex-wrap items-center gap-3">
@@ -415,7 +432,7 @@ export function WelcomeCurtainLanding() {
                     Feature
                   </th>
                   <th scope="col" className="w-[38%] border-l border-[var(--color-border)] px-5 py-3.5 text-[13px] font-semibold text-[var(--color-muted)]">
-                    Generic AI Resume Tools
+                    Generic AI &amp; Auto-Apply Bots
                   </th>
                   <th scope="col" className="w-[42%] border-l border-[var(--color-border)] bg-[var(--color-accent-soft)] px-5 py-3.5 text-[13px] font-semibold text-[var(--color-ink)]">
                     TAILOR

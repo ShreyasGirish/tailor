@@ -8,6 +8,7 @@ import { type ChangeEvent, type FormEvent, useCallback, useEffect, useRef, useSt
 import { InlineError } from "@/components/ui/InlineError";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Skeleton } from "@/components/ui/Skeleton";
+import { TailorLoader } from "@/components/ui/TailorLoader";
 import {
   createSectionItem,
   deleteSectionItem,
@@ -18,6 +19,7 @@ import {
   updateSectionItem,
   uploadAndParseResume,
 } from "@/lib/api";
+import { getCached, setCached } from "@/lib/cache";
 import { createClient } from "@/lib/supabase/client";
 import type {
   AchievementRecord,
@@ -82,9 +84,28 @@ export function ProfileEditor() {
   const [activeAdd, setActiveAdd] = useState<ProfileSectionName | null>(null);
   const [editingItem, setEditingItem] = useState<{ section: ProfileSectionName; id: string } | null>(null);
   const [savingSection, setSavingSection] = useState(false);
+  const [deletingLabel, setDeletingLabel] = useState<string | null>(null);
 
   const loadAll = useCallback(async () => {
-    setLoading(true);
+    const cachedMaster = getCached<MasterProfile>("profile:master");
+    const cachedResumes = getCached<ResumeRecord[]>("profile:resumes");
+    const cachedLevel = getCached<string | null>("profile:careerLevel");
+
+    if (cachedMaster) {
+      setMaster(cachedMaster);
+      setPersonalForm(cachedMaster.profile);
+      setTargetRolesInput((cachedMaster.profile.target_roles ?? []).join(", "));
+      setPreferredLocationsInput((cachedMaster.profile.preferred_locations ?? []).join(", "));
+      if (cachedResumes) {
+        setPendingResumes(cachedResumes.filter((item) => item.status === "pending_review"));
+      }
+      if (cachedLevel !== null) {
+        setCareerLevel(cachedLevel);
+      }
+      setLoading(false);
+    } else {
+      setLoading(true);
+    }
     setError(null);
     try {
       const supabase = createClient();
@@ -98,25 +119,30 @@ export function ProfileEditor() {
       }
 
       setAccessToken(session.access_token);
-      const me = await fetchMe(session.access_token);
+      const [me, profileData, resumes] = await Promise.all([
+        fetchMe(session.access_token),
+        fetchMasterProfile(session.access_token),
+        fetchResumes(session.access_token),
+      ]);
+
       if (!me.onboarding_completed) {
         router.replace("/onboarding");
         return;
       }
       setCareerLevel(me.career_level);
-
-      const [profileData, resumes] = await Promise.all([
-        fetchMasterProfile(session.access_token),
-        fetchResumes(session.access_token),
-      ]);
+      setCached("profile:careerLevel", me.career_level);
 
       setMaster(profileData);
+      setCached("profile:master", profileData);
       setPersonalForm(profileData.profile);
       setTargetRolesInput((profileData.profile.target_roles ?? []).join(", "));
       setPreferredLocationsInput((profileData.profile.preferred_locations ?? []).join(", "));
       setPendingResumes(resumes.filter((item) => item.status === "pending_review"));
+      setCached("profile:resumes", resumes);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not load Master Career Profile.");
+      if (!cachedMaster) {
+        setError(err instanceof Error ? err.message : "Could not load Master Career Profile.");
+      }
     } finally {
       setLoading(false);
     }
@@ -166,7 +192,12 @@ export function ProfileEditor() {
         work_authorization: personalForm.work_authorization || null,
         availability: personalForm.availability || null,
       });
-      setMaster((prev) => (prev ? { ...prev, profile: updated } : prev));
+      setMaster((prev) => {
+        if (!prev) return prev;
+        const next = { ...prev, profile: updated };
+        setCached("profile:master", next);
+        return next;
+      });
       setEditingPersonal(false);
       setNotice("Personal details saved.");
     } catch (err) {
@@ -193,6 +224,7 @@ export function ProfileEditor() {
       }
       const refreshed = await fetchMasterProfile(accessToken);
       setMaster(refreshed);
+      setCached("profile:master", refreshed);
       setActiveAdd(null);
       setEditingItem(null);
       setNotice("Section updated.");
@@ -203,17 +235,33 @@ export function ProfileEditor() {
     }
   }
 
-  async function handleDeleteItem(section: ProfileSectionName, id: string) {
-    if (!accessToken) return;
+  async function handleDeleteItem(section: ProfileSectionName, id: string, label?: string) {
+    if (!accessToken || !master) return;
+    const previousMaster = master;
+    const targetLabel = label?.trim() || `${section} entry`;
+    setDeletingLabel(targetLabel);
     setError(null);
     setNotice(null);
+
+    const optimisticMaster: MasterProfile = {
+      ...master,
+      [section]: (master[section] as Array<{ id: string }>).filter((entry) => entry.id !== id),
+    } as MasterProfile;
+    setMaster(optimisticMaster);
+    setCached("profile:master", optimisticMaster);
+
     try {
       await deleteSectionItem(accessToken, section, id);
       const refreshed = await fetchMasterProfile(accessToken);
       setMaster(refreshed);
-      setNotice("Entry removed.");
+      setCached("profile:master", refreshed);
+      setNotice(`Removed ${targetLabel}.`);
     } catch (err) {
-      setError(err instanceof Error ? err.message : `Could not remove ${section} entry.`);
+      setMaster(previousMaster);
+      setCached("profile:master", previousMaster);
+      setError(err instanceof Error ? err.message : `Could not remove ${targetLabel}.`);
+    } finally {
+      setDeletingLabel(null);
     }
   }
 
@@ -232,8 +280,14 @@ export function ProfileEditor() {
         onClick={() => fileInputRef.current?.click()}
         className={PRIMARY_BTN}
       >
-        <UploadSimple size={15} weight="regular" aria-hidden="true" />
-        {uploading ? "Parsing resume" : "Upload resume"}
+        {uploading ? (
+          <TailorLoader size="sm" tone="inverse" label="Parsing resume" />
+        ) : (
+          <>
+            <UploadSimple size={15} weight="regular" aria-hidden="true" />
+            Upload resume
+          </>
+        )}
       </button>
     </>
   );
@@ -275,18 +329,64 @@ export function ProfileEditor() {
   }
 
   const { profile } = master;
+  const isProfileEmpty =
+    !profile.full_name &&
+    !profile.summary &&
+    master.experience.length === 0 &&
+    master.education.length === 0 &&
+    master.projects.length === 0 &&
+    master.skills.length === 0 &&
+    master.certifications.length === 0 &&
+    master.achievements.length === 0;
 
   return (
     <div className="space-y-6">
       <PageHeader
         title="Profile"
-        description={
-          careerLevel
-            ? `Verified Master Career Profile for your ${careerLevel.toLowerCase()} track. AI rewriting uses only approved entries here.`
-            : "Your verified Master Career Profile. AI rewriting uses only approved entries here."
-        }
+        description="Your verified Master Career Profile. AI tailoring uses only approved entries here."
         action={uploadControl}
       />
+
+      {isProfileEmpty && !uploading ? (
+        <div className="panel-dossier flex flex-wrap items-center justify-between gap-4 px-5 py-4">
+          <div>
+            <p className="font-heading text-[16px] font-semibold text-[var(--color-ink)]">
+              Build your Master Career Profile
+            </p>
+            <p className="mt-0.5 text-[13px] text-[var(--color-muted)]">
+              Upload an existing PDF or DOCX resume to extract your background automatically, or fill out the sections below.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => fileInputRef.current?.click()}
+            className="btn-secondary h-8 px-3 text-[12px]"
+          >
+            <UploadSimple size={14} aria-hidden="true" />
+            Upload PDF / DOCX
+          </button>
+        </div>
+      ) : null}
+
+      {deletingLabel ? (
+        <div className="flex items-center gap-2 rounded-[4px] border-[1.5px] border-[var(--color-ink)] bg-[var(--color-surface-subtle)] px-4 py-2 text-[13px] font-medium text-[var(--color-ink)]">
+          <TailorLoader size="sm" label={`Deleting ${deletingLabel}...`} />
+        </div>
+      ) : null}
+
+      {uploading ? (
+        <div className="panel-dossier flex items-center justify-between gap-4 px-5 py-4">
+          <div>
+            <p className="text-[13px] font-semibold text-[var(--color-ink)]">
+              Extracting and structuring your resume
+            </p>
+            <p className="mt-0.5 text-[12px] text-[var(--color-muted)]">
+              Saving the original file privately, running AI extraction, and flagging uncertain fields for review.
+            </p>
+          </div>
+          <TailorLoader label="Parsing" />
+        </div>
+      ) : null}
 
       {error ? <InlineError message={error} /> : null}
       {notice ? (
@@ -540,7 +640,7 @@ export function ProfileEditor() {
                             setActiveAdd(null);
                             setEditingItem({ section: "experience", id: item.id });
                           }}
-                          onDelete={() => void handleDeleteItem("experience", item.id)}
+                          onDelete={() => void handleDeleteItem("experience", item.id, item.title)}
                         />
                       </div>
                     </div>
@@ -612,7 +712,7 @@ export function ProfileEditor() {
                           setActiveAdd(null);
                           setEditingItem({ section: "education", id: item.id });
                         }}
-                        onDelete={() => void handleDeleteItem("education", item.id)}
+                        onDelete={() => void handleDeleteItem("education", item.id, item.degree)}
                       />
                     </div>
                   </article>
@@ -676,7 +776,7 @@ export function ProfileEditor() {
                           setActiveAdd(null);
                           setEditingItem({ section: "projects", id: item.id });
                         }}
-                        onDelete={() => void handleDeleteItem("projects", item.id)}
+                        onDelete={() => void handleDeleteItem("projects", item.id, item.name)}
                       />
                     </div>
                   </article>
@@ -719,7 +819,7 @@ export function ProfileEditor() {
                     </span>
                     <button
                       type="button"
-                      onClick={() => void handleDeleteItem("skills", skill.id)}
+                      onClick={() => void handleDeleteItem("skills", skill.id, skill.name)}
                       aria-label={`Remove ${skill.name}`}
                       className="cursor-pointer rounded-[4px] p-1 text-[var(--color-muted)] hover:bg-[var(--color-error-surface)] hover:text-[var(--color-error)]"
                     >
@@ -772,7 +872,7 @@ export function ProfileEditor() {
                     ) : null}
                     <button
                       type="button"
-                      onClick={() => void handleDeleteItem("certifications", item.id)}
+                      onClick={() => void handleDeleteItem("certifications", item.id, item.name)}
                       aria-label={`Remove ${item.name}`}
                       className="cursor-pointer rounded-[4px] p-1 text-[var(--color-muted)] hover:bg-[var(--color-error-surface)] hover:text-[var(--color-error)]"
                     >
@@ -825,7 +925,7 @@ export function ProfileEditor() {
                     ) : null}
                     <button
                       type="button"
-                      onClick={() => void handleDeleteItem("achievements", item.id)}
+                      onClick={() => void handleDeleteItem("achievements", item.id, item.title)}
                       aria-label={`Remove ${item.title}`}
                       className="cursor-pointer rounded-[4px] p-1 text-[var(--color-muted)] hover:bg-[var(--color-error-surface)] hover:text-[var(--color-error)]"
                     >
@@ -844,9 +944,14 @@ export function ProfileEditor() {
 
 function DetailRow({ label, value }: { label: string; value?: string | null }) {
   return (
-    <div className="flex items-baseline justify-between gap-4 border-b border-[var(--color-border)] pb-2">
-      <dt className="text-[var(--color-muted)]">{label}</dt>
-      <dd className="text-right text-[var(--color-ink)]">{value && value.length > 0 ? value : "Not set"}</dd>
+    <div className="flex min-w-0 items-baseline justify-between gap-4 border-b border-[var(--color-border)] pb-2">
+      <dt className="shrink-0 text-[var(--color-muted)]">{label}</dt>
+      <dd
+        className="min-w-0 break-all text-right text-[var(--color-ink)]"
+        title={value && value.length > 0 ? value : undefined}
+      >
+        {value && value.length > 0 ? value : "Not set"}
+      </dd>
     </div>
   );
 }
